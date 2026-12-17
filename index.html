@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marketing mix modelling course</title>
+<meta name="claude:search" content="An interactive, step-by-step course on Bayesian marketing mix modelling with PyMC-Marketing and Google Meridian, built from a workshop notebook that uses synthetic data with a known answer. Learners move through ten stations, each with a working figure (Bayes updater, adstock and saturation playground, confounding diagram, model comparison, budget optimiser), the steps and tools of that stage, and a short quiz. White pages with carmine and prussian-blue ink, like a scientific textbook plate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e6e8ec);--mut:light-dark(#555c6b,#a0a7b3);--line:light-dark(#d8dce3,#2b313b);--pane:light-dark(#f3f5f8,#171b22);--red:light-dark(#c1121f,#ff6b70);--blue:light-dark(#0b4f8a,#7db4ee);--blue2:light-dark(#6f9fd0,#3d6c9c);--red2:light-dark(#eaa2a7,#87363d);--grey:light-dark(#c9ced6,#3a414c);--dark:light-dark(#4d5462,#9aa1ad);--head:light-dark(#0b4f8a,#0c2440);--ok:light-dark(#0b4f8a,#7db4ee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Literata,Georgia,"Times New Roman",serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--head);color:#fff;padding-bottom:0!important}
+header h1{font-weight:600;font-size:clamp(30px,4.6vw,50px);line-height:1.05;margin:0 0 10px}
+header p{margin:0 0 22px;max-width:68ch;color:#d7e4f2}
+header a{color:#fff}
+.steps{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
+.steps a{flex:none;display:flex;flex-direction:column;gap:2px;padding:10px 14px 12px;color:#cfe0f2;text-decoration:none;font-size:14px;line-height:1.25;border-top:4px solid transparent;min-height:44px}
+.steps a b{font-size:13px;font-weight:400;color:#9fbddc}
+.steps a.on{background:var(--bg);color:var(--ink);border-top-color:var(--red)}
+.steps a.on b{color:var(--mut)}
+.steps a.done:not(.on) b::after{content:" \2713";color:#fff}
+.steps a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+h2{font-weight:600;font-size:clamp(30px,4vw,46px);line-height:1.05;margin:4px 0 14px;max-width:24ch}
+h3{font-weight:600;font-size:22px;line-height:1.2;margin:0 0 10px}
+h4{font-weight:600;font-size:17px;margin:18px 0 6px}
+.kick{color:var(--red);font-weight:600;font-size:16px}
+.lead{font-size:18px;max-width:66ch;margin:0}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.intro{margin-bottom:32px}
+.fig>section{margin-bottom:34px}
+.fig>section:last-child{margin-bottom:0}
+.note{font-size:14px;color:var(--mut);margin:6px 0 0}
+aside{padding-top:8px}
+aside h3{border-bottom:2px solid var(--ink);padding-bottom:6px}
+ol.st{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.st li{counter-increment:s;position:relative;padding:0 0 16px 40px;font-size:16px}
+ol.st li::before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;background:var(--blue);color:var(--bg);font-size:14px;font-weight:700;display:grid;place-items:center}
+ol.st li b{display:block;font-size:17px;line-height:1.3;margin-bottom:2px}
+.tool{display:inline-block;font-size:13px;line-height:1.3;padding:2px 8px;margin:4px 4px 0 0;border:1px solid var(--blue);color:var(--blue);border-radius:3px}
+.bot{background:var(--pane)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(24px,4vw,56px)}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+ul.tk{padding-left:20px;margin:0}ul.tk li{margin-bottom:8px}
+.q{border-top:1px solid var(--line);padding:14px 0}
+.q p{margin:0 0 10px;font-weight:600}
+.opts{display:flex;flex-direction:column;gap:6px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer;text-align:start}
+button:hover{border-color:var(--blue)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.opts button.right{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--bg))}
+.opts button.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
+.why{font-size:15px;margin:10px 0 0;padding-left:12px;border-left:3px solid var(--blue)}
+.pri{background:var(--blue);border-color:var(--blue);color:var(--bg);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:26px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+label.sl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px;margin:4px 0}
+@media(max-width:520px){label.sl{grid-template-columns:minmax(0,1fr) 5em}label.sl input{grid-column:1/-1;grid-row:2}}
+label.sl output{text-align:end;font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--blue);min-height:32px}
+input[type=number],input[type=search],select{font:inherit;font-size:16px;padding:8px 10px;min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+svg{display:block;width:100%;overflow:visible}
+svg text{font:13px Literata,Georgia,serif;fill:var(--ink)}
+svg .ax{stroke:var(--line)}
+svg .mt{fill:var(--mut)}
+.stat{display:flex;flex-wrap:wrap;gap:10px 28px;margin:12px 0 0}
+.stat div{font-size:14px;color:var(--mut)}
+.stat b{display:block;font-size:26px;line-height:1.1;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.stat b.r{color:var(--red)}.stat b.bl{color:var(--blue)}
+.fr{position:relative;font-size:15px}
+.fr .ln{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.4em;gap:10px;align-items:center;min-height:38px}
+.fr .tr{position:relative;height:30px;border-bottom:1px solid var(--line)}
+.fr .iv{position:absolute;top:13px;height:5px;background:var(--blue2);border-radius:3px}
+.fr .md{position:absolute;top:8px;width:4px;height:15px;margin-left:-2px;background:var(--blue)}
+.fr .tu{position:absolute;top:9px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:var(--bg);border:3px solid var(--red)}
+.fr .miss .iv{background:var(--red2)}
+.fr .v{text-align:end;font-variant-numeric:tabular-nums;font-weight:600}
+.fr .sc{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.4em;gap:10px;font-size:13px;color:var(--mut)}
+.fr .sc div{position:relative;height:18px}
+.fr .sc div span{position:absolute;transform:translateX(-50%)}
+.key{font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px}
+.key i{display:inline-block;vertical-align:middle;margin-right:6px}
+.hb{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:15px;min-height:32px}
+.hb .b{height:18px;background:var(--blue)}
+.hb .b.r{background:var(--red)}
+.hb .b.g{background:var(--grey)}
+.hb span:last-child{text-align:end;font-variant-numeric:tabular-nums;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
+.card{border:1px solid var(--line);padding:12px 14px;border-radius:4px;font-size:15px;background:var(--bg)}
+.card b{display:block;font-size:16px;margin-bottom:4px}
+.card .g{font-size:13px;color:var(--mut)}
+.pick{border:1px solid var(--line);border-radius:4px;padding:12px;margin-bottom:8px}
+.pick .row{margin-top:6px}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fb{font-size:15px;margin:8px 0 0}
+.fb.ok{color:var(--blue)}.fb.no{color:var(--red)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.chk label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:15px;cursor:pointer;min-height:36px}
+.chk input{width:20px;height:20px;margin-top:3px;accent-color:var(--blue);flex:none}
+.bar{height:10px;background:var(--grey);border-radius:5px;overflow:hidden;margin:8px 0 14px}
+.bar i{display:block;height:100%;background:var(--blue)}
+details{border-top:1px solid var(--line);padding:10px 0}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.dag text{font-size:14px}
+.dag g.nd{cursor:pointer}
+.dag g.nd:focus-visible rect{stroke:var(--blue);stroke-width:3}
+.callout{border-left:4px solid var(--red);padding:8px 14px;background:var(--pane);font-size:15px;margin-top:10px}
+.big{font-size:clamp(34px,5vw,52px);font-weight:600;line-height:1.05;color:var(--red)}
+.gl dt{font-weight:600;margin-top:8px}.gl dd{margin:0 0 4px;font-size:15px}
+.bud .ln{display:grid;grid-template-columns:5em minmax(0,1fr) 6.4em;gap:10px;align-items:center;font-size:15px}
+.bud .mr{font-size:13px;color:var(--mut);grid-column:2/-1;margin:-6px 0 8px}
+.bud .mr b{color:var(--ink)}
+.bud .mr b.hi{color:var(--blue)}.bud .mr b.lo{color:var(--red)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.bar i,.hb .b{transition:width .3s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+<div class="wrap">
+<h1>Marketing mix modelling, step by step</h1>
+<p>An interactive companion to the workshop notebook on Bayesian MMM with PyMC-Marketing and Google Meridian. Every number here comes from the workshop's synthetic market, where the true answer is known, so you can see when a method gets it right and when it does not.</p>
+<nav class="steps" id="steps" aria-label="Course stations"></nav>
+</div>
+</header>
+<main id="main"><p class="band">Loading the course…</p></main>
+
+<script>
+{
+const HERO={"d0":"2023-10-09","sales":[494.9,495.9,480.5,433.0,465.3,430.9,497.3,378.3,455.5,485.1,504.2,535.4,504.3,503.6,452.1,369.3,348.7,299.2,266.4,313.6,378.7,415.5,395.9,414.1,369.2,365.6,366.0,254.1,334.1,349.0,348.8,370.5,424.0,344.8,365.8,388.9,356.0,333.5,331.6,326.0,362.0,375.1,481.5,391.0,411.9,394.3,429.4,420.2,419.0,407.5,406.5,429.7,490.4,488.0,527.6,539.8,529.7,521.2,506.5,562.9,464.9,477.3,510.6,592.1,549.4,585.4,599.9,622.4,578.6,585.4,479.8,447.7,491.1,456.3,423.9,440.5,479.8,510.3,500.1,532.9,504.9,442.7,478.2,429.5,402.1,462.2,509.3,479.7,476.3,564.3,549.3,495.0,476.4,442.7,509.9,455.3,445.2,299.5,357.3,509.3,540.6,547.9,591.7,607.5,588.9,539.4,569.1,535.6,568.4,542.5,658.9,718.0,599.7,600.0,561.8,570.4,527.4,570.2,519.9,519.8,570.2,608.4,569.4,571.3,540.0,581.4,556.2,609.1,527.1,606.1,547.4,524.7,541.6,525.7,528.1,564.6,618.1,581.8,528.0,510.9,580.9,526.8,533.6,539.2,571.1,641.8,585.0,561.3,602.4,622.2,646.9,559.0,572.6,534.6,561.2,586.2],"base":[312.1,320.3,335.9,323.5,351.2,320.3,405.0,304.4,312.9,330.3,326.4,360.6,311.6,301.9,309.6,249.7,235.8,246.1,208.4,219.3,256.0,273.2,279.6,275.6,261.0,259.6,264.7,192.4,272.7,268.5,254.5,276.3,334.6,252.7,265.2,261.0,262.5,276.8,269.8,281.1,335.0,295.2,356.7,284.8,278.2,285.4,285.8,293.9,301.2,303.1,334.3,330.7,344.7,351.3,355.8,361.2,331.3,336.0,342.8,427.2,329.2,356.8,371.5,401.5,353.6,367.9,367.0,381.1,374.8,382.3,334.7,324.3,350.7,355.2,340.0,323.7,340.4,337.0,337.1,345.2,327.2,314.5,325.7,344.8,317.6,331.4,326.1,318.1,321.4,407.5,393.1,350.2,354.6,344.6,398.7,350.1,374.9,209.1,213.2,349.2,358.9,357.5,381.3,381.8,383.0,367.6,390.6,371.1,368.4,367.6,443.3,487.3,365.7,374.2,371.0,409.4,383.3,402.1,387.2,409.6,411.0,394.6,391.5,372.8,375.7,369.4,392.7,451.6,372.7,466.4,423.9,404.6,392.9,379.9,386.5,385.6,403.6,395.7,362.8,355.8,455.4,394.1,393.8,427.4,430.9,503.8,422.5,395.4,409.4,422.0,429.6,420.1,418.5,421.8,430.3,441.2],"tv":[111.1,77.8,52.4,33.4,20.5,12.2,6.1,2.7,51.6,72.3,95.2,99.0,104.7,111.0,77.8,52.3,32.9,20.2,11.4,47.6,71.2,88.0,83.7,81.8,91.2,62.2,41.3,25.8,15.4,8.5,41.8,53.0,54.8,56.7,65.2,76.3,51.2,33.8,20.9,12.7,7.6,33.9,54.6,68.5,68.2,77.7,85.4,57.9,38.3,24.2,14.7,8.4,49.9,61.5,88.6,104.1,114.5,111.1,77.8,52.3,33.1,20.6,61.6,89.8,104.4,105.7,122.9,122.0,87.0,59.1,37.6,22.8,13.1,7.1,2.4,32.7,45.5,61.0,68.8,78.1,79.8,53.8,35.5,22.2,13.7,40.8,69.1,77.0,72.9,79.9,69.5,46.4,30.5,18.9,10.8,5.9,3.0,0.9,34.7,54.8,73.2,89.3,97.5,102.1,70.6,47.2,29.9,18.5,62.5,81.0,94.4,105.5,111.4,109.1,76.2,51.2,32.1,19.5,11.2,5.6,38.8,72.4,82.5,84.6,95.4,96.5,66.3,44.1,27.8,16.5,9.5,5.1,24.3,29.3,50.9,73.0,80.6,76.7,51.5,34.0,21.5,13.5,7.8,3.7,1.2,31.9,46.2,52.4,66.5,79.3,78.2,52.6,34.7,21.7,13.3,7.9],"search":[62.2,72.8,64.5,59.8,71.2,61.4,60.7,53.0,64.7,61.8,62.0,62.2,53.0,45.6,51.9,46.2,49.2,26.4,35.3,21.6,34.6,33.8,31.9,31.4,36.3,33.6,41.5,14.7,26.1,32.4,27.4,33.2,30.5,16.1,27.9,32.7,19.4,28.4,22.8,48.3,27.4,37.1,34.4,25.9,29.5,31.7,30.4,42.7,53.1,50.2,50.7,61.3,66.0,64.9,68.3,70.7,55.0,50.8,55.9,60.8,64.0,62.3,64.0,67.1,67.0,66.7,54.8,65.1,62.3,63.1,52.1,61.9,61.2,55.3,39.2,35.5,57.0,61.5,56.2,59.8,46.2,48.8,61.8,46.2,38.3,47.5,54.6,49.8,45.9,36.7,34.7,50.0,53.2,46.7,65.1,46.3,37.8,46.6,54.2,44.2,60.0,53.0,63.3,68.6,69.9,67.0,71.0,69.1,59.7,57.1,67.6,67.6,55.9,62.1,60.9,64.8,65.1,63.3,64.1,60.5,63.9,63.0,49.1,52.7,40.6,61.6,58.1,58.3,59.5,63.1,64.2,61.1,62.1,53.4,45.7,61.9,62.3,61.8,64.5,58.8,54.8,52.3,63.2,62.9,69.5,59.8,64.3,60.1,67.1,60.1,69.2,52.7,66.0,63.4,68.4,71.2],"social":[23.3,27.4,24.4,22.7,24.5,23.4,22.1,20.5,22.3,25.9,24.1,23.3,18.1,17.7,17.7,15.9,17.7,16.2,15.7,15.2,15.7,13.5,12.5,12.2,12.3,12.9,16.4,8.7,12.3,10.3,9.3,9.4,9.7,5.4,9.7,13.9,8.0,8.6,12.2,11.6,12.3,11.0,16.2,13.0,11.5,13.0,13.6,18.8,22.0,20.2,16.1,17.9,22.8,21.1,22.5,25.2,22.8,18.5,22.2,24.5,23.8,23.2,22.6,24.2,23.0,22.3,25.4,21.9,21.6,22.4,19.5,21.1,21.0,18.1,14.0,15.6,17.9,16.9,14.5,19.0,15.9,17.2,17.0,11.3,11.7,18.0,16.0,14.5,15.7,14.3,16.6,18.0,15.1,14.9,18.1,16.4,14.4,14.9,19.7,15.7,19.7,20.2,19.1,24.0,26.5,22.3,28.0,26.0,24.1,23.0,24.9,27.2,22.9,23.3,22.2,25.2,25.0,22.2,22.9,19.4,21.8,23.0,19.1,22.2,19.2,20.9,22.1,19.5,21.5,21.4,19.9,20.2,19.5,13.9,14.3,17.5,20.4,20.5,19.0,19.9,17.1,15.3,18.9,20.2,18.9,20.1,19.0,19.3,21.3,21.7,21.7,17.8,20.5,18.1,23.6,23.8],"display":[1.2,2.3,2.1,2.9,2.4,0.9,1.8,2.0,1.3,1.7,1.6,1.4,3.4,2.3,2.3,2.2,2.3,1.7,1.7,1.1,2.0,2.4,2.2,2.5,1.6,1.9,3.4,2.7,1.3,2.8,1.1,2.2,2.3,1.9,1.8,2.5,1.2,1.2,1.7,1.9,1.2,2.2,2.0,0.8,1.2,1.5,1.6,1.3,2.2,2.5,1.5,2.3,1.8,1.6,2.7,2.4,1.6,1.5,2.2,2.2,2.2,1.7,1.7,2.3,1.9,1.1,3.0,2.0,1.0,1.8,2.1,3.0,2.4,2.0,1.0,1.3,1.6,1.8,2.4,1.9,1.9,2.5,2.0,2.2,1.6,2.3,1.6,1.1,1.8,1.2,2.2,1.4,2.0,1.8,2.1,1.9,1.3,1.2,1.5,1.7,1.9,1.8,1.7,2.3,2.4,2.6,1.9,2.2,2.2,1.4,1.4,2.6,2.3,1.9,1.4,0.9,1.1,1.4,1.7,1.3,1.5,1.7,1.4,1.1,1.2,1.0,1.8,2.4,2.3,1.5,1.3,2.3,1.9,1.1,1.3,2.0,2.5,2.9,2.4,2.0,2.1,2.1,1.7,2.5,1.8,2.4,1.8,1.6,1.9,2.5,1.8,2.3,2.0,1.2,2.4,1.8],"video":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,5.8,7.2,12.2,17.5,21.9,21.7,25.7,29.8,25.2,28.5,29.8,30.1,25.3,22.9,21.7,25.4,27.6,26.6,23.3,26.0,26.9,20.3,23.2,25.6,26.7,26.4,24.4,25.2,26.3,28.1,29.0,27.0,30.7,29.6,28.4,29.0,29.8,26.9,27.7,29.5,31.9,35.2,31.1,31.8,32.2,28.5,29.5,30.3,33.7,32.3,28.6,29.5,25.4,29.1,27.1,29.7,32.6,32.9,30.4,29.9,29.2,30.2,24.7,30.4,31.1,31.1,31.6,28.7,32.3,31.0,31.4,30.0,29.6,24.8,26.2,30.8,29.0,30.2,28.9,31.3,33.8,27.3,29.1,28.7,31.5,29.8,27.7,26.9,24.7,31.5,31.6,29.2,31.2,29.8,34.4,31.3]};
+const CH=['tv','search','social','display','video'];
+const CN={tv:'TV',search:'Search',social:'Social',display:'Display',video:'Video'};
+
+/* ---------- content ---------- */
+const P=[
+{id:'start',n:'Start',short:'Overview',kick:'Before you begin',
+title:'Find out what advertising really caused, then decide where the next dollar goes',
+lead:'Ten stations follow the workshop notebook in order. Each one shows the method working in a figure you can change, lists the steps and the tools used at that stage, and ends with a few questions. No code is needed.',
+steps:[
+['Pick a station','Work through the parts in order the first time. The strip at the top shows where you are; a tick marks a part you have completed.',[]],
+['Play with the figure','Each part has a working figure on the left. Move the sliders, switch the tabs and watch what changes.',[]],
+['Read the steps and tools','The column on the right lists what an analyst does at that stage and which library or test does the work.',[]],
+['Check yourself','Answer the questions at the bottom of each part. Your answers and progress stay in this browser.',[]]],
+take:[],quiz:[]},
+
+{id:'causal',n:'Part I',short:'The causal question',kick:'Part I · What an MMM is',
+title:'An MMM estimates the sales that would have happened without each channel',
+lead:'A marketing mix model splits weekly sales into a baseline and one contribution per channel. The target is incremental sales: a causal quantity, which correlation alone cannot deliver. The main threat is a confounder that drives both spend and sales.',
+steps:[
+['Define the decision','Write down the three questions the budget holder asks: how much did each channel cause (contribution), what came back per dollar (ROAS), and how should next year’s budget be split (optimisation).',['Business brief']],
+['Name the target: incremental sales','The effect of a channel in a week is Y¹ − Y⁰: sales with it on minus sales with it off. Only one is ever seen, so every contribution is a claim about a counterfactual.',['Potential outcomes']],
+['Ask why each budget moves','For every channel, list what decides weekly spend and whether that same thing moves sales directly. Every “yes” is a confounder. Search budgets that follow demand are the classic case (the eBay paid-search study).',['Interviews with media planners']],
+['Draw the causal diagram','One node per channel, one for sales, one per driver; dashed outlines for drivers you cannot measure. Arrows are claims a colleague can challenge.',['Causal diagram (DAG)']],
+['Choose controls with the backdoor criterion','Control for variables that close backdoor paths. Leave out mediators (on the path from media to sales) and colliders. “Include everything that correlates with sales” is not a safe rule.',['Backdoor criterion']],
+['Place the MMM among the other methods','Experiments establish truth for a few channels; multi-touch attribution is fast but blind to offline media; the MMM covers everything and is calibrated to the experiments.',['Experiments','Attribution','MMM']]],
+take:['An MMM decomposes sales into baseline plus one contribution per channel.','Incremental sales are causal; correlation between spend and sales is not enough.','An omitted variable biases a channel only if it sits on a backdoor path into that channel’s spend.','Experiments supply the ground truth that calibrates an MMM.'],
+quiz:[
+{q:'A company doubles its search budget every December, and December sales are always high. What does this show about search?',o:['Search clearly works: spend and sales rise together','Nothing yet: seasonal demand raises both the budget and sales','Search hurts sales, because it should have raised them more'],a:1,w:'Seasonal demand is a confounder. To learn the effect of search you need variation in spend that is not tied to demand, or a model that accounts for demand.'},
+{q:'Competitor promotions are missing from the analyst’s data, and so is market demand. Which omission biases the search estimate?',o:['Both','Only competitor promotions','Only market demand'],a:2,w:'Demand has arrows into both search spend and sales, opening a backdoor path. Competitor promotions affect sales only: leaving them out adds noise, not bias.'},
+{q:'A colleague wants “website visits” as a control because it correlates strongly with sales. What should you ask first?',o:['Whether advertising causes website visits','Whether the correlation is above 0.8','Whether visits are measured weekly'],a:0,w:'If ads drive visits, visits are a mediator. Controlling for them removes part of the advertising effect you are trying to measure.'}]},
+
+{id:'bayes',n:'Part II',short:'Bayesian basics',kick:'Part II · A short course in Bayesian statistics',
+title:'Posterior is prior times likelihood, and the sampler is checked before any result is read',
+lead:'Both libraries are Bayesian. Three years of weekly data is only about 150 rows for some 30 unknowns, so prior knowledge keeps estimates stable, and the answer comes as a distribution rather than a single number.',
+steps:[
+['State a prior','What you believe before the data. Weakly informative priors rule out the absurd and leave the rest to the data.',['Prior distribution']],
+['Write the likelihood','How the data arises given the unknowns. In the conversion example: buyers out of visitors follow a Binomial distribution.',['Likelihood']],
+['Combine them with Bayes’ rule','Posterior ∝ likelihood × prior. With one unknown you can do it on a grid; with dozens it is impossible to evaluate everywhere.',['Grid approximation']],
+['Draw samples with MCMC','Metropolis is a guided random walk; NUTS (used by both libraries) uses the slope of the posterior for long, well-aimed moves. Any question is then answered by counting samples.',['Metropolis','NUTS sampler','PyMC','JAX (Meridian)']],
+['Check convergence','Run at least four chains. R-hat below 1.01, effective sample size above 400, no divergences. Look at trace and rank plots.',['ArviZ summary','Trace plot','Rank plot']],
+['Run predictive checks','Prior predictive: do simulations from the priors look possible? Posterior predictive: does the fitted model reproduce the data?',['Prior predictive check','Posterior predictive check']]],
+take:['With little data the prior matters; with much data it fades.','A credible interval is a direct probability statement about the unknown, given model and data.','MCMC replaces an impossible calculation with samples.','Convergence certifies the computation, not the model.'],
+quiz:[
+{q:'Same 7% conversion rate, but now 2,000 visitors and 140 buyers instead of 200 and 14. What happens to the posterior?',o:['It stays where it was','It moves almost all the way to 7% and gets narrower','It moves towards the prior mean'],a:1,w:'The likelihood is ten times more concentrated, so it dominates the prior. Try it in the figure.'},
+{q:'Why are four chains of 1,000 draws better evidence than one chain of 10,000?',o:['They give more samples in total','A single chain can sit in one region and look stable; several chains must agree','R-hat cannot be computed for long chains'],a:1,w:'R-hat compares chains started in different places. With one chain there is nothing to compare.'},
+{q:'A model shows R-hat 1.00 and no divergences. What can you conclude?',o:['Its estimates are correct','The sampler computed the posterior of the model as written','The priors were well chosen'],a:1,w:'A model that leaves out a confounder converges just as well. Part VI shows one.'}]},
+
+{id:'blocks',n:'Part III',short:'Adstock & saturation',kick:'Part III · The building blocks',
+title:'Adstock gives advertising a memory; saturation makes each extra dollar worth less',
+lead:'A plain regression assumes a dollar works only this week and that the millionth dollar works as well as the first. MMMs fix both by transforming each channel’s spend before it enters the model, then add a baseline of everything that is not media.',
+steps:[
+['Apply adstock (carry-over)','Geometric adstock keeps a fraction α of last week’s effect each week, looking back 8 weeks, with weights normalised to sum to one. Half-life = log 0.5 / log α.',['GeometricAdstock (l_max = 8)']],
+['Apply saturation (diminishing returns)','Logistic curve with speed λ (PyMC-Marketing default) or Hill curve with half-saturation point ec and slope (Meridian default, slope fixed at 1).',['LogisticSaturation','Hill function']],
+['Separate average from marginal return','ROAS is return on the average dollar; marginal ROAS is the return on the next one (Jin et al. use a 1% increase). Budget decisions use the marginal. Compute both draw by draw, never from posterior means.',['ROAS','mROAS']],
+['Build the baseline','Intercept, a trend that can bend, Fourier seasonality (sine and cosine waves of a year), and control variables such as price, holidays and promotions.',['Fourier seasonality','Piecewise-linear trend','Controls']],
+['Assemble and count the parameters','Sales = intercept + Σ β·saturation(adstock(spend)) + controls + seasonality + trend + noise. About 32 unknowns for 143 training weeks: 4.5 rows per parameter, below the 7–10 rule of thumb.',['Full model equation']],
+['Scale the inputs','Sales and each channel’s spend are divided by their maxima, so priors live on a 0–1 scale. Results are converted back to dollars.',['Max-abs scaling']]],
+take:['Retention sets how fast an effect fades; TV retains 65% a week here, search 10%.','Saturation is the reason an optimal budget exists.','On a saturating curve the marginal return is always below the average.','Trust the curve inside the observed spend range, not its individual parameters.'],
+quiz:[
+{q:'Spend is 100 in week 1 and zero afterwards. Retention 0.5, no normalisation. What is adstocked spend in weeks 1–4?',o:['100, 50, 25, 12.5','100, 100, 100, 100','50, 25, 12.5, 6.25'],a:0,w:'Each week keeps half of the previous week’s value. Switch normalisation off in the figure to see it.'},
+{q:'A channel has average ROAS 3 and marginal ROAS 0.6. Should it get more budget?',o:['Yes, every dollar returns three','No, the next dollar returns 60 cents','Only if its interval is narrow'],a:1,w:'The high average reflects the early, efficient dollars. The channel is saturated.'},
+{q:'Why do the curve parameters (λ, ec, β) matter less than the curve itself?',o:['They are always fixed in advance','Different combinations trace nearly the same curve inside the observed range','The libraries do not report them'],a:1,w:'Jin et al. (2017) note the Hill parameters can be essentially unidentifiable. Compare curves in dollars instead.'}]},
+
+{id:'data',n:'Part IV',short:'A known truth',kick:'Part IV · Manufacturing a realistic dataset',
+title:'Simulate the market first, so every model can be graded against the truth',
+lead:'With real data nobody learns the true contribution of a channel. The workshop writes the rules of a fictional market, generates three years of weekly data with fourteen real-world problems built in, and hides the answer key until the models are graded. This is a parameter recovery study.',
+steps:[
+['Generate the inputs','Five channels of spend from a small model with a chosen correlation matrix, seasonal budgets and one line that ties search to hidden demand. Then price, holidays, promotions, competitor activity and a stock-out.',['Multivariate normal','softplus']],
+['Build the MMM as a simulator','Create the same MMM class that will later be fitted, with a placeholder target of 1, so effects can be stated in dollars.',['PyMC-Marketing MMM']],
+['Clamp every parameter to the truth','Fix retention, saturation, effect sizes, control effects and noise to chosen values with PyMC’s do operator, named after the causal-inference intervention.',['pm.do']],
+['Forward-sample the sales','Push the inputs through the fully specified model to draw noisy weekly sales.',['Prior / forward sampling']],
+['Discard the first 8 weeks','A real company was advertising before its data starts, so its first weeks contain unseen carry-over. Simulating 8 extra weeks and cutting them reproduces that.',['Warm-up weeks']],
+['Split what the analyst sees from the answer key','mmm_weekly.csv has sales, spend, price and a brand search index. Demand, competitor promotions and the stock-out flag stay hidden; two display values go missing. ground_truth.csv holds the true weekly contributions.',['mmm_weekly.csv','ground_truth.csv','true_params.json']]],
+take:['A known truth is the only way to grade an MMM pipeline.','Workflow: generate inputs, build the model, fix parameters with do, forward-sample.','The analyst receives less than the simulator used.','A model that only works on clean data has not been tested.'],
+quiz:[
+{q:'Which part of the spend generator creates the confounding of search with demand?',o:['The correlation between search and social','The demand weight that raises search spend when hidden demand is high','The flighting of TV'],a:1,w:'The same hidden demand also raises sales directly, so search and sales move together without any ad effect.'},
+{q:'Display’s true contribution is under 0.5% of sales; weekly noise is $14,000. What should a good model report?',o:['A narrow interval around 0.4','A wide interval','A negative ROAS'],a:1,w:'The data cannot determine so small an effect. A narrow interval would be false confidence.'}]},
+
+{id:'eda',n:'Part V',short:'Exploring the data',kick:'Part V · Exploratory data analysis',
+title:'Audit the data and fit a simple baseline before any Bayesian model',
+lead:'Never fit a model to data you have not looked at. The aim is to find data problems, see how much independent variation each channel has, and decide which controls are needed. The baseline regression then shows why fit is not attribution.',
+steps:[
+['Audit structure and gaps','156 consecutive weeks, no duplicates. Two display weeks missing: interpolate and flag them, because a reporting gap is likelier than zero spend and adstock needs an unbroken sequence. Zeros in TV and video are real and stay.',['pandas','Linear interpolation']],
+['Plot every series','TV runs in bursts (useful on/off variation), search and social look alike, video starts late, price shows promotional dips.',['Time-series plots']],
+['Flag and explain outliers','Robust z-score against a 9-week rolling median, scaled by the median absolute deviation; flag beyond 3.5. Explain each with a variable; never delete rows.',['Rolling median','MAD','Indicator variables']],
+['Engineer features','Holiday and stock-out indicators, price relative to regular price, and the brand search index standardised with training-period statistics only.',['Feature engineering']],
+['Split by time','Train on the first 143 weeks, hold out the last 13 (one quarter). Never shuffle a time series.',['Time-based holdout']],
+['Measure multicollinearity','Correlations and variance inflation factors: VIF = 1/(1−R²); above 5 is a warning.',['Correlation matrix','VIF']],
+['Fit an OLS baseline','Linear regression on raw spend and controls with Newey-West standard errors, then check residual autocorrelation (Durbin-Watson) and variance (Breusch-Pagan).',['statsmodels OLS','HAC errors','Durbin-Watson','Breusch-Pagan']]],
+take:['Explain outliers with variables; do not delete rows.','Correlated channels: the model can estimate their sum, not their split.','Compute any scaling from the training period only.','A regression can fit well (R² 0.88) and attribute wrongly.'],
+quiz:[
+{q:'Sales correlate 0.70 with search and only 0.32 with TV, yet TV is the larger true contributor. Why?',o:['TV data is wrong','Correlation is co-movement: search follows demand, and TV’s effect is spread over later weeks','TV has more missing values'],a:1,w:'Raw correlations are not contributions.'},
+{q:'What is the leakage risk in standardising the demand proxy?',o:['Using all 156 weeks lets the test period shape the inputs','Standardising removes the confounder','There is none'],a:0,w:'Mean and standard deviation come from the training weeks and are applied to the test weeks.'}]},
+
+{id:'pymc',n:'Part VI',short:'PyMC-Marketing',kick:'Part VI · The MMM in PyMC-Marketing',
+title:'One missing control made search look 2.5 times better than it is',
+lead:'Three models are built in sequence: M0 without a demand control, M1 with the brand search index as a demand proxy, and M2 calibrated with five lift tests. M0 converges, fits and forecasts well, and is confidently wrong about search.',
+steps:[
+['Choose the components','Geometric adstock (8 weeks), logistic saturation, 2 Fourier modes, a piecewise-linear trend with 6 changepoints, additive model, Normal likelihood.',['MMM (multidimensional)','GeometricAdstock','LogisticSaturation','LinearTrendEffect']],
+['Set and justify priors','HalfNormal effect sizes scaled by spend share (advertising cannot reduce sales), Beta(1,3) retention, Gamma(3,1) curvature, Laplace priors that shrink seasonality and trend bends.',['Prior configuration']],
+['Run a prior predictive check','500 simulations from the priors alone. The observed series sits inside a wide band; 6.7% of simulated weeks are negative, which is harmless here. A first draft centred at twice the real sales and was tightened.',['Prior predictive sampling']],
+['Fit the naive model M0','NUTS with 4 chains, 1,000 warm-up and 1,000 kept draws, target acceptance 0.9.',['NUTS (PyMC)']],
+['Check convergence, then fit, then residuals','R-hat, ESS, divergences, trace and rank plots; in- and out-of-sample R², MAPE and interval coverage; residual autocorrelation (Ljung-Box) and normality (Shapiro-Wilk).',['ArviZ','Ljung-Box','Shapiro-Wilk']],
+['Compute ROAS draw by draw and add the demand control (M1)','Contribution ÷ spend for every posterior draw. Adding the brand search index drops search from about 6 to 2.2.',['Posterior ROAS']],
+['Read curves, carry-over and returns','Response curves with the observed spend range marked; anything beyond it is extrapolation. Average and marginal returns at typical spend.',['Response curves','mROAS']],
+['Calibrate with lift tests (M2)','Each experiment enters as x, Δx, Δy and its standard error: an extra likelihood term that pins the response curve at the tested points.',['Lift-test calibration']],
+['Test prior sensitivity, decompose, log','Refit with the effect-size prior three times wider; plot the weekly decomposition; log every run with its seed and data hash.',['Sensitivity refit','Decomposition chart','MLflow']]],
+take:['Order of work: convergence, fit, residuals, then results.','Only subject knowledge or an experiment reveals confounding.','Parameters are learned from variation: TV’s flighting made it measurable.','Calibration narrows intervals and carries the experiment’s own error with it.'],
+quiz:[
+{q:'Why is the prior on effect size a HalfNormal rather than a Normal?',o:['It samples faster','It forbids negative effects, so one correlated channel cannot cancel another','It makes intervals narrower'],a:1,w:'It encodes “advertising does not reduce sales”.'},
+{q:'M0 forecasts the held-out quarter slightly better than M1 (1.8% vs 2.3% error). Which should guide the budget?',o:['M0, it predicts better','M1: forecasting only needs variables that move with sales; budgets need causal effects','Neither, both converged'],a:1,w:'M0’s forecast is good for the same reason its attribution is wrong.'},
+{q:'After calibration, social’s narrow interval just misses the truth. Was calibrating a mistake?',o:['Yes, drop the experiments','No: one social test came in nearly two standard errors low; run more than one test per channel','Yes, calibration always biases'],a:1,w:'Calibration transfers the experiment’s error into the model along with its information.'}]},
+
+{id:'meridian',n:'Part VII',short:'Google Meridian',kick:'Part VII · The MMM in Google Meridian, on geo-level data',
+title:'Regional data corrected search; it did nothing for nationally bought TV',
+lead:'A second dataset reports the same company for 20 regions, generated in Meridian’s own model form. Meridian models sales per person by region, pools regional effects, lets the baseline move through knots and places its priors on ROI directly.',
+steps:[
+['Learn Meridian’s four ideas','Geo-level data adds cross-region variation; hierarchical effects pool regions partially; knots make a flexible time effect; ROI priors (default LogNormal(0.2, 0.9), median 1.2) sit on a quantity marketers understand.',['Meridian 2.1']],
+['Check variation across regions','TV per person is almost identical everywhere (about 6% variation); search varies by about 40%. Geo data can only help where intensity differs.',['Coefficient of variation']],
+['Prepare the input data','KPI as revenue, population per region, media and spend (spend used for both, as there are no impressions), controls, and a holdout mask for test weeks.',['DataFrameInputDataBuilder','InputData']],
+['Specify the model','ROI prior, 8-week adstock window, 12 knots (one per quarter: weekly knots would swallow nationally bought TV), holdout.',['ModelSpec','PriorDistribution','knots']],
+['Sample the posterior','4 chains, 2,000 adaptation steps, target acceptance 0.95. The defaults gave about 60 divergences on the national version.',['sample_posterior','NUTS (JAX)']],
+['Review the model','Convergence, negative-baseline check, posterior predictive p-value, goodness of fit, prior–posterior shift. Passing certifies computation and fit, not causality.',['Model quality checks']],
+['Choose the right holdout','A block at the end tests forecasting, which knots cannot do (the time effect is flat after the last knot). A random 10% of region-weeks tests whether the specification generalises.',['Block holdout','Random holdout']],
+['Compute ROI and compare with a national fit','The Analyzer computes incremental outcome ÷ spend. The same model on the summed national series (N1) isolates what the regions add.',['Analyzer']],
+['Calibrate through ROI priors','Turn each experiment’s mean and standard error into a LogNormal prior by matching moments.',['LogNormal moment matching']],
+['Run a geo experiment','Randomly treat 10 of 20 regions for 8 weeks; estimate with difference-in-differences and judge with randomisation inference over 2,000 placebo splits.',['Difference-in-differences','Randomisation inference']]],
+take:['Geo data helps channels whose intensity differs by region, and no others.','Knots trade baseline flexibility against identifying media.','Where data is silent, posterior ROI is the prior ROI.','Go-dark tests are powerful and costly; scale-up tests measure what budgets need and are hard to power.'],
+quiz:[
+{q:'Why would one knot per week make TV impossible to estimate here?',o:['Too many parameters to sample','A free weekly time effect absorbs anything common to all regions, and TV is the same everywhere','Knots only work with impressions'],a:1,w:'National media is perfectly collinear with a free time effect.'},
+{q:'Display’s posterior median ROI is 0.85; the truth is 0.40. What is the honest reading?',o:['Meridian is biased','Display has not been measured: the median is mostly the prior (1.2)','Display returns 85 cents'],a:1,w:'The interval contains the truth, but the data barely moved the prior.'},
+{q:'The scale-up experiment estimated 0.13 per dollar with p = 0.84. Does extra search spend have no effect?',o:['Yes, it is not significant','No: the test was too weak to detect the true 0.40; absence of evidence is not evidence of absence'],a:1,w:'A longer test or more regions would be needed. Simulate a test before you run it.'}]},
+
+{id:'compare',n:'Part VIII',short:'Graded against truth',kick:'Part VIII · Side-by-side comparison',
+title:'The controls mattered more than the library, the priors or the sampler',
+lead:'Six models, two answer keys. Each library was fitted to data in its own functional form, so the comparison shows how each behaves in its intended setting. It is not a ranking of the libraries.',
+steps:[
+['Grade three numbers together','Error of the posterior median, whether the 94% interval contains the truth, and how wide the interval is. Coverage achieved with huge intervals is not useful.',['MAPE of medians','Coverage','Interval width']],
+['Compare predictive accuracy','The best forecaster of the six (M0) had the worst attribution.',['Holdout MAPE']],
+['Look at the media total','Collinear channels trade off, but their sum is stable. Every model with the demand control has the true media share inside its interval.',['Media share of sales']],
+['Compare cost fairly','Effective samples per second for the worst-mixing parameter, not raw seconds. National fits took under 2 minutes; geo fits about 4.',['ESS per second']]],
+take:['Adding one control halved the average error (46% to 22%).','Regional data cut Meridian’s error from 43% to 35%, mainly by fixing search.','Calibration made intervals about 40% narrower in both libraries.','Display was measured by no model; TV by all with the demand control.'],
+quiz:[
+{q:'Model A covers 5 of 5 true values with mean width 2.5; model B covers 4 of 5 with width 1.2. Which is better?',o:['A, it covers everything','B, it is sharper','Neither automatically: check whether B’s miss is bias or the luck of a noisy experiment, and whether A is too vague to act on'],a:2,w:'With 94% intervals and five channels, one miss is not alarming by itself.'},
+{q:'Why can these tables not rank PyMC-Marketing against Meridian?',o:['They were fitted to different datasets in their own forms, with different experiments, one seed each','Meridian used more regions','PyMC-Marketing was calibrated with more tests'],a:0,w:'A ranking needs both libraries on the same data, repeated over many simulated datasets.'}]},
+
+{id:'budget',n:'Part IX',short:'Budget decision',kick:'Part IX · From model to decision',
+title:'Move money until the next dollar earns the same in every channel',
+lead:'A fitted model gives a response curve per channel. The best split of a fixed budget equalises marginal returns, inside constraints that keep spend where the curves are backed by data. Here you play the optimiser against the answer key.',
+steps:[
+['Set the scenario','Budget = average weekly spend of the last 52 training weeks ($97,782). Each channel may move at most 30% from its own recent average.',['±30% constraints']],
+['Optimise with PyMC-Marketing','Wrap the calibrated model M2 for a future window and maximise the posterior mean of total media contribution.',['MultiDimensionalBudgetOptimizerWrapper','optimize_budget']],
+['Optimise with Meridian','Re-split the historical 52-week pattern of the calibrated model G2, keeping the budget fixed and the same 30% bounds.',['BudgetOptimizer']],
+['Grade against the truth','Evaluate each plan under the true response curves and compare with the all-knowing optimum.',['Steady-state response']],
+['Act cautiously','Move in the recommended direction but less far, treat the largest shifts as experiments, and re-estimate after the change.',['Test-and-learn']]],
+take:['Both models said: cut social and display, raise TV. The truth agrees.','The best possible reallocation adds about 2% to media-driven sales.','Plans from imperfect models captured 85–90% of that gain.','A recommendation is a hypothesis to test.'],
+quiz:[
+{q:'Both models recommend cutting display, which neither could measure. Is that safe?',o:['Yes, the models agree','Here the truth agrees, but a cut resting on a wide interval rests on the prior; a small test is wiser','No, never cut an unmeasured channel'],a:1,w:'Display really returns 40 cents per dollar in this market.'},
+{q:'Why do models with 20%+ ROAS errors still capture most of the achievable gain?',o:['The optimiser corrects the errors','Near the optimum the payoff is flat; getting the direction right captures most of the value','The constraints hide the errors'],a:1,w:'Identifying which channels are clearly over- or under-funded is the part that matters most.'}]},
+
+{id:'workflow',n:'Part X',short:'Workflow',kick:'Part X · Practices for real projects',
+title:'A 21-step checklist that carries from this workshop to real data',
+lead:'The whole sequence of the workshop as a checklist, a guide to choosing between the libraries, the study’s limits and a glossary. Tick items off as you apply them to your own project.',
+steps:[
+['Before modelling','Define the decision, audit the data, explain outliers, check VIF, list the confounders, use regional data, fit a simple baseline.',[]],
+['Modelling','Deliberate priors, a prior predictive check, a time-based holdout, several chains.',[]],
+['After fitting','Convergence first; then fit and residuals; report intervals; sensitivity; calibration. Fit does not validate attribution.',[]],
+['Decisions','Constrained optimisation, recommendations as hypotheses, every run tracked.',[]],
+['In production','Refit on a schedule, compare a new model with the current one before replacing it, watch forecast error and ROAS drift, version the data pipeline.',['TimeSliceCrossValidator','MLflow']]],
+take:['Expect larger errors on real data: here every model matched its data’s form exactly.','Fit both libraries to the same data for important decisions: where they disagree, run an experiment.'],
+quiz:[
+{q:'You receive an MMM report with ROAS point estimates and R² = 0.95. What should you ask for first?',o:['A higher R²','Intervals, convergence diagnostics, the controls and confounder reasoning, out-of-sample accuracy, sensitivity and any calibration','More channels'],a:1,w:'None of these is visible in a point estimate and an R².'},
+{q:'Which results would you expect to be worse on real data?',o:['Only the forecasts','All recovery results: real effects drift, channels interact, and no model matches reality’s form exactly','None, the method is validated'],a:1,w:'Intervals that look calibrated here may be too narrow in practice.'}]}
+];
+
+/* ---------- state ---------- */
+const KEY='mmm-course-v1';
+let S={v:'start',done:{},quiz:{},chk:{},inp:{}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const f1=x=>x.toFixed(1), f2=x=>x.toFixed(2), pct=x=>(x*100).toFixed(1)+'%';
+const usd=x=>'$'+Math.round(x).toLocaleString('en-US');
+let redraw=null;
+
+/* ---------- small svg plot ---------- */
+function plot(svg,o){
+  const W=svg.clientWidth||600,H=o.h||260,L=o.l??46,R=o.r??14,T=o.t??14,B=o.b??30;
+  svg.setAttribute('height',H);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const [x0,x1]=o.x,[y0,y1]=o.y,sx=v=>L+(v-x0)/(x1-x0)*(W-L-R),sy=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
+  let s='';
+  if(o.shade)for(const [a,b,lab] of o.shade){s+=`<rect x="${sx(a)}" y="${T}" width="${sx(b)-sx(a)}" height="${H-T-B}" fill="var(--pane)"/>`;if(lab)s+=`<text x="${sx(b)-6}" y="${T+16}" text-anchor="end" class="mt">${lab}</text>`}
+  for(const v of o.yt||[])s+=`<line class="ax" x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${L-6}" y="${sy(v)+4}" text-anchor="end" class="mt">${o.yf?o.yf(v):v}</text>`;
+  for(const v of o.xt||[])s+=`<text x="${sx(v)}" y="${H-B+18}" text-anchor="middle" class="mt">${o.xf?o.xf(v):v}</text>`;
+  s+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--ink)"/>`;
+  for(const b of o.bars||[]){const w=Math.max(1,(W-L-R)/(x1-x0+1)*.7);s+=`<rect x="${sx(b[0])-w/2}" y="${sy(b[1])}" width="${w}" height="${sy(y0)-sy(b[1])}" fill="var(--grey)"/>`}
+  for(const a of o.areas||[]){const top=a.top.map(p=>`${sx(p[0])},${sy(p[1])}`),bot=a.bot.map(p=>`${sx(p[0])},${sy(p[1])}`).reverse();s+=`<polygon points="${top.concat(bot).join(' ')}" fill="${a.c}" ${a.op?`fill-opacity="${a.op}"`:''}/>`}
+  for(const l of o.lines||[])s+=`<polyline points="${l.p.map(p=>`${sx(p[0])},${sy(p[1])}`).join(' ')}" fill="none" stroke="${l.c}" stroke-width="${l.w||2.5}" ${l.d?`stroke-dasharray="${l.d}"`:''} stroke-linejoin="round"/>`;
+  for(const v of o.vl||[])s+=`<line x1="${sx(v[0])}" x2="${sx(v[0])}" y1="${T}" y2="${H-B}" stroke="${v[1]||'var(--ink)'}" stroke-dasharray="4 3"/>`;
+  for(const d of o.dots||[])s+=`<circle cx="${sx(d[0])}" cy="${sy(d[1])}" r="${d[3]||5}" fill="${d[2]||'var(--red)'}"/>`;
+  for(const t of o.labels||[]){const X=sx(t.x),Y=sy(t.y);let ax=t.a||'start';
+    if(t.lx!=null){const LX=sx(t.lx),LY=sy(t.ly);s+=`<line x1="${X}" y1="${Y}" x2="${LX}" y2="${LY}" stroke="var(--ink)" stroke-width="1"/><circle cx="${X}" cy="${Y}" r="3" fill="var(--ink)"/>`;s+=`<text x="${LX+(ax==='end'?-4:ax==='middle'?0:4)}" y="${LY-5}" text-anchor="${ax}" ${t.c?`style="fill:${t.c}"`:''} font-weight="600">${t.t}</text>`}
+    else s+=`<text x="${X}" y="${Y}" text-anchor="${ax}" ${t.c?`style="fill:${t.c}"`:''} font-weight="${t.n?400:600}">${t.t}</text>`}
+  svg.innerHTML=s;return {sx,sy,W,H};
+}
+
+/* forest rows: rows=[{k,m,lo,hi,t}] */
+function forest(rows,max,min=0){
+  const p=v=>((v-min)/(max-min)*100).toFixed(2)+'%';
+  const ticks=[];for(let v=Math.ceil(min);v<=max;v++)ticks.push(v);
+  return `<div class="fr">${rows.map(r=>{const miss=r.t!=null&&(r.t<r.lo||r.t>r.hi);return `<div class="ln${miss?' miss':''}"><span>${r.k}</span><div class="tr"><div class="iv" style="left:${p(r.lo)};width:calc(${p(r.hi)} - ${p(r.lo)})"></div><div class="md" style="left:${p(r.m)}"></div>${r.t!=null?`<div class="tu" style="left:${p(r.t)}" title="Truth ${r.t}"></div>`:''}</div><span class="v">${f2(r.m)}</span></div>`}).join('')}
+  <div class="sc"><span></span><div>${ticks.map(v=>`<span style="left:${p(v)}">${v}</span>`).join('')}</div><span></span></div></div>
+  <div class="key"><span><i style="width:18px;height:5px;background:var(--blue2)"></i>94% interval</span><span><i style="width:4px;height:14px;background:var(--blue)"></i>median</span><span><i style="width:12px;height:12px;border:3px solid var(--red);border-radius:50%"></i>truth</span><span><i style="width:18px;height:5px;background:var(--red2)"></i>interval misses truth</span></div>`;
+}
+const hbars=(rows,max,fmt=f2)=>rows.map(r=>`<div class="hb"><span>${r[0]}</span><div><div class="b ${r[2]||''}" style="width:${Math.max(.5,r[1]/max*100)}%"></div></div><span>${fmt(r[1])}</span></div>`).join('');
+
+function tabs(id,names,cur){return `<div class="tabs" role="group" id="${id}">${names.map(([k,l])=>`<button data-k="${k}" aria-pressed="${k===cur}">${l}</button>`).join('')}</div>`}
+function bindTabs(root,id,fn){const g=$('#'+id,root);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('button',g).forEach(x=>x.setAttribute('aria-pressed',x===b));S.inp[id]=b.dataset.k;save();fn(b.dataset.k)})}
+function sl(id,label,min,max,step,val){const v=S.inp[id]??val;return `<label class="sl"><span>${label}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"><output id="${id}-o"></output></label>`}
+const num=id=>+$('#'+id).value;
+function bindInputs(root,fn){$$('input[type=range],input[type=number],select',root).forEach(e=>e.addEventListener('input',()=>{S.inp[e.id]=e.value;save();fn()}))}
+
+/* ---------- widgets ---------- */
+const W={};
+
+/* START: hero decomposition */
+W.start={html:()=>`<section><h3>Media drove 29% of sales in the simulated market</h3>
+<svg id="hero" role="img" aria-label="Stacked weekly sales decomposition over 156 weeks: baseline at the bottom, then TV, search, social, display and video contributions"></svg>
+<p class="note">True weekly sales split into baseline and the five channels, from the workshop’s answer key (ground_truth.csv), in $ thousands. No model can see this split; the course is about estimating it.</p></section>
+<section><h3>The fictional company and its true returns</h3>${hbars(CH.map(c=>[CN[c],{tv:1.41,search:2.48,social:1.17,display:.40,video:1.82}[c],c==='display'?'r':'']),2.6)}
+<p class="note">True ROAS on the national dataset: incremental sales per dollar spent. Display loses money; search earns most per dollar; TV contributes the most in total.</p></section>
+<section><h3>Software used in the workshop</h3><div class="scroll"><table class="stack"><thead><tr><th>Library</th><th>Version</th><th>Role</th></tr></thead><tbody>
+${[['PyMC-Marketing','0.19.4','MMM toolkit; also the data generator'],['PyMC','5.28.5','Probabilistic programming engine'],['Google Meridian','2.1.0','Google’s geo-level MMM (JAX backend)'],['ArviZ','0.19.0','Diagnostics and summaries'],['MLflow','3.16.1','Experiment tracking']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div></section>
+<section><h3>A five-session course plan</h3><div class="scroll"><table class="stack"><thead><tr><th>Session</th><th>Parts</th><th>Focus</th></tr></thead><tbody>
+${[['1','I, II','The causal question; Bayesian reasoning; MCMC and diagnostics'],['2','III, IV, V','Adstock and saturation; how the data is built; exploratory analysis'],['3','VI','Priors, diagnostics, confounding, calibration, sensitivity'],['4','VII','Geo-level data, hierarchy, knots, ROI priors'],['5','VIII, IX, X','Comparison, budget decisions, limits']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div></section>`,
+init(root){const svg=$('#hero',root);redraw=()=>{
+  const n=HERO.sales.length,lay=['base',...CH],col={base:'var(--grey)',tv:'var(--blue)',search:'var(--red)',social:'var(--blue2)',display:'var(--red2)',video:'var(--dark)'};
+  const cum=Array(n).fill(0),areas=[];
+  for(const k of lay){const bot=cum.map((v,i)=>[i,v]);HERO[k].forEach((v,i)=>cum[i]+=v);areas.push({top:cum.map((v,i)=>[i,v]),bot,c:col[k]})}
+  const narrow=svg.clientWidth<560, tvi=HERO.tv.indexOf(Math.max(...HERO.tv));
+  let prevY=-1e9;const gap=narrow?44:36;
+  const lab=CH.map((c,j)=>{let y=HERO.base[n-1];for(const k of CH.slice(0,j))y+=HERO[k][n-1];const mid=y+HERO[c][n-1]/2,ly=Math.max(mid,prevY+gap);prevY=ly;return {x:n-1,y:mid,lx:n+1,ly:ly-14,t:CN[c]}});
+  plot(svg,{h:narrow?320:380,r:66,x:[0,n-1],y:[0,800],yt:[0,200,400,600,800],yf:v=>'$'+v+'k',xt:[0,52,104,155],xf:v=>['Oct 2023','Oct 2024','Oct 2025','Sep 2026'][[0,52,104,155].indexOf(v)],areas,
+   lines:[{p:HERO.sales.map((v,i)=>[i,v]),c:'var(--ink)',w:1.2}],
+   labels:[...lab,{x:30,y:150,t:'Baseline: about 71% of sales',a:'start'},
+    {x:111,y:HERO.sales[111],lx:narrow?80:92,ly:770,t:'Black Friday',a:'end'},
+    {x:97,y:HERO.sales[97],lx:narrow?70:60,ly:250,t:'Stock-out',a:'end'},
+    {x:tvi,y:cum[tvi]-HERO.video[tvi]-HERO.display[tvi]-HERO.social[tvi]-HERO.search[tvi]-HERO.tv[tvi]/2,lx:tvi+4,ly:700,t:'TV burst',a:'start'}]});
+};}};
+
+/* PART I: DAG */
+const NODES={
+ season:{x:90,y:40,t:'Season',r:'Observed confounder: raises search budgets and sales. Control for it with seasonality terms, or the search estimate is biased.'},
+ demand:{x:90,y:220,t:'Market demand',d:1,r:'Unobserved confounder: it drives search spend and sales. The backdoor path stays open unless you condition on something that captures it. Leaving it out is what breaks model M0.'},
+ brand:{x:90,y:310,t:'Brand search index',r:'A measured, noisy copy of demand. Using it as a control closes the backdoor only partly, but it is the standard remedy (model M1). Caution: if TV drove searches, it would be a mediator for TV.'},
+ search:{x:310,y:130,t:'Search spend',r:'The treatment. We want the arrow Search → Sales, but search is also connected to sales through Season and through Demand.'},
+ tv:{x:310,y:30,t:'TV spend',r:'No backdoor path here: TV is bought in bursts that do not follow demand. No extra control is needed for it.'},
+ sales:{x:540,y:130,t:'Sales',r:'The outcome. Everything with an arrow into it moves sales; only some of those things also move spend.'},
+ comp:{x:540,y:290,t:'Competitor promos',d:1,r:'Unobserved, but it causes sales only, with no arrow into any spend. Leaving it out adds noise and widens intervals; it creates no bias.'}};
+const EDGES=[['season','search'],['season','sales'],['demand','search'],['demand','sales',1],['demand','brand'],['search','sales',0,1],['tv','sales'],['comp','sales']];
+W.causal={html:()=>`<section><h3>Click a node to see its role</h3>
+<div class="scroll"><svg class="dag" id="dag" viewBox="0 0 640 350" style="min-width:520px" role="img" aria-label="Causal diagram of the simulated market"></svg></div>
+<div class="callout" id="dagr" aria-live="polite"></div>
+<p class="note">The true causal diagram of the simulated market for one channel pair; dashed boxes are not in the analyst’s data. The red path is the open backdoor.</p></section>
+<section><h3>What leaving out demand does to search</h3>${tabs('cz',[['ols','OLS, no adstock'],['m0','M0: no demand control'],['m1','M1: demand proxy added']],S.inp.cz||'m0')}<div id="czb"></div></section>
+<section><h3>Where MMM sits among measurement methods</h3><div class="scroll"><table class="stack"><thead><tr><th>Method</th><th>Data</th><th>Strength</th><th>Weakness</th></tr></thead><tbody>
+<tr><td>Randomised experiment</td><td>A deliberate on/off test</td><td>Gold standard for causality</td><td>Expensive, slow, one channel at one moment</td></tr>
+<tr><td>Multi-touch attribution</td><td>User-level click paths</td><td>Fine-grained, fast</td><td>Needs tracking, blind to offline media, mostly correlational</td></tr>
+<tr><td>Marketing mix model</td><td>Aggregate weekly totals</td><td>All channels incl. offline, privacy-safe, budget guidance</td><td>Observational, needs years of data, sensitive to choices</td></tr></tbody></table></div></section>`,
+init(root){const svg=$('#dag',root);const bw=154,bh=40;
+ let s=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--ink)"/></marker><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--red)"/></marker></defs>`;
+ const edge=(a,b)=>{const A=NODES[a],B=NODES[b];const dx=B.x-A.x,dy=B.y-A.y;const t=Math.min(Math.abs((bw/2+4)/(dx||1e-9)),Math.abs((bh/2+4)/(dy||1e-9)));return [A.x+dx*t,A.y+dy*t,B.x-dx*t,B.y-dy*t]};
+ for(const [a,b,bd,main] of EDGES){const [x1,y1,x2,y2]=edge(a,b);const red=bd||(a==='demand'&&b==='search');s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${red?'var(--red)':'var(--ink)'}" stroke-width="${main?3.5:red?2.5:1.5}" marker-end="url(#${red?'arr':'ar'})"/>`}
+ for(const [k,n] of Object.entries(NODES))s+=`<g class="nd" tabindex="0" role="button" data-k="${k}" aria-label="${n.t}"><rect x="${n.x-bw/2}" y="${n.y-bh/2}" width="${bw}" height="${bh}" rx="4" fill="${k==='search'||k==='sales'?'var(--pane)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.5" ${n.d?'stroke-dasharray="5 4"':''}/><text x="${n.x}" y="${n.y+5}" text-anchor="middle">${n.t}</text></g>`;
+ svg.innerHTML=s;
+ const show=k=>{const n=NODES[k];$('#dagr',root).innerHTML=`<b>${n.t}.</b> ${n.r}`;$$('g.nd rect',svg).forEach(r=>r.setAttribute('stroke-width',r.parentNode.dataset.k===k?3.5:1.5));S.inp.dag=k;save()};
+ svg.addEventListener('click',e=>{const g=e.target.closest('g.nd');if(g)show(g.dataset.k)});
+ svg.addEventListener('keydown',e=>{const g=e.target.closest('g.nd');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();show(g.dataset.k)}});
+ show(S.inp.dag||'demand');
+ const CZ={ols:{m:4.105,lo:2.702,hi:5.507,n:'Plain regression on raw spend, 95% confidence interval. R² 0.88: it fits well and attributes wrongly.'},m0:{m:6.04,lo:4.41,hi:7.81,n:'Converged perfectly (R-hat 1.01), fitted well (R² 0.95), and is confident and wrong: the interval excludes the truth.'},m1:{m:2.23,lo:.95,hi:3.79,n:'One extra column, the brand search index, moves search to 2.2 and the interval now contains the true 2.48.'}};
+ const dz=k=>{const z=CZ[k];$('#czb',root).innerHTML=forest([{k:'Search',m:z.m,lo:z.lo,hi:z.hi,t:2.48}],8)+`<p class="note">${z.n}</p>`};
+ bindTabs(root,'cz',dz);dz(S.inp.cz||'m0');}};
+
+/* PART II: Bayes + diagnostics */
+function lgam(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,.1208650973866179e-2,-.5395239384953e-5];let y=x,t=x+5.5;t-=(x+.5)*Math.log(t);let s=1.000000000190015;for(const v of c)s+=v/++y;return -t+Math.log(2.5066282746310005*s/x)}
+W.bayes={html:()=>`<section><h3>Update a belief about a conversion rate</h3>
+${sl('pm','Prior mean (%)',1,20,.1,4.8)}${sl('ps','Prior strength',5,1000,1,42)}${sl('pn','Visitors',10,5000,10,200)}${sl('pk','Buyers',0,1000,1,14)}
+<svg id="bp" role="img" aria-label="Prior, likelihood and posterior curves"></svg>
+<div class="stat" id="bs"></div>
+<p class="note">Defaults reproduce the workshop: prior Beta(2, 40), 200 visitors, 14 buyers. Prior strength is the prior’s weight in pseudo-visitors.</p></section>
+<section><h3>Can this fit be trusted? Check the sampler</h3>
+<div class="row" id="dp">${[['M0 (PyMC)',4,1.01,1243,1],['Meridian, default sampler',4,1.01,90,60],['One long chain',1,1,9000,0],['Meridian G1',4,1.01,406,1]].map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('')}</div>
+<div class="row" style="margin-top:10px">
+<label>Chains <input type="number" id="dc" min="1" max="16" step="1" value="${S.inp.dc??4}" style="width:6em"></label>
+<label>Max R-hat <input type="number" id="dr" min="0.9" max="3" step="0.001" value="${S.inp.dr??1.01}" style="width:7em"></label>
+<label>Min ESS <input type="number" id="de" min="0" max="100000" step="1" value="${S.inp.de??1243}" style="width:7em"></label>
+<label>Divergences <input type="number" id="dd" min="0" max="10000" step="1" value="${S.inp.dd??1}" style="width:6em"></label></div>
+<div id="dv" aria-live="polite"></div></section>`,
+init(root){
+ const PRE=[[4,1.01,1243,1],[4,1.01,90,60],[1,1,9000,0],[4,1.01,406,1]];
+ const diag=()=>{const c=num('dc'),r=num('dr'),e=num('de'),d=num('dd');
+  const rows=[[c>=4,c>=4?`${c} chains: enough for R-hat to compare`:`${c} chain${c>1?'s':''}: R-hat needs at least four to be meaningful`],
+   [r<1.01+1e-9,r<1.01+1e-9?`R-hat ${r}: chains agree (below 1.01)`:r<1.2?`R-hat ${r}: passes only Meridian’s looser 1.2 check, not the 1.01 standard`:`R-hat ${r}: chains disagree; do not read results`],
+   [e>=400,e>=400?`ESS ${e}: above 400`:`ESS ${e}: below 400; intervals are unstable`],
+   [d<=2,d===0?'No divergences':d<=2?`${d} divergence${d>1?'s':''}: tolerable if isolated`:`${d} divergences: part of the posterior may be unexplored; raise target acceptance or reparameterise`]];
+  const ok=rows.every(x=>x[0]);
+  $('#dv',root).innerHTML=`<ul class="tk" style="margin-top:12px">${rows.map(x=>`<li style="color:${x[0]?'var(--ink)':'var(--red)'}">${x[1]}</li>`).join('')}</ul><p class="fb ${ok?'ok':'no'}"><b>${ok?'The computation can be trusted.':'Fix the sampler before reading any result.'}</b> Either way, convergence certifies the computation, not the model.</p>`};
+ $('#dp',root).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=PRE[b.dataset.i];['dc','dr','de','dd'].forEach((id,i)=>{$('#'+id).value=p[i];S.inp[id]=p[i]});save();diag()});
+ const draw=()=>{let m=num('pm')/100,st=num('ps'),n=num('pn'),k=num('pk');const kin=$('#pk');kin.max=n;if(k>n){k=n;kin.value=n}
+  ['pm','ps','pn','pk'].forEach(id=>$('#'+id+'-o').textContent=$('#'+id).value+(id==='pm'?'%':''));
+  const a=m*st,b=(1-m)*st,A=a+k,B=b+n-k,xm=Math.min(1,Math.max(.15,1.8*Math.max(k/n,m)+.03)),G=400,xs=[...Array(G)].map((_,i)=>(i+.5)/G*xm);
+  const dens=(p,q)=>{const l=xs.map(x=>(p-1)*Math.log(x)+(q-1)*Math.log(1-x));const mx=Math.max(...l);const e=l.map(v=>Math.exp(v-mx));const s=e.reduce((x,y)=>x+y);return e.map(v=>v/s)};
+  const pr=dens(a,b),li=dens(k+1,n-k+1),po=dens(A,B),top=Math.max(...pr,...li,...po)*1.12;
+  const cdf=[];po.reduce((s,v,i)=>(cdf[i]=s+v),0);const q=p=>xs[cdf.findIndex(v=>v>=p)];
+  const pm=A/(A+B),gt=po.reduce((s,v,i)=>s+(xs[i]>.05?v:0),0);
+  const im=(arr)=>arr.indexOf(Math.max(...arr));
+  plot($('#bp',root),{h:250,l:16,x:[0,xm],y:[0,top],xt:[0,xm/4,xm/2,3*xm/4,xm],xf:v=>(v*100).toFixed(v*100%1?1:0)+'%',
+   areas:[{top:xs.map((x,i)=>[x,po[i]]),bot:xs.map(x=>[x,0]),c:'var(--blue)',op:.15}],
+   lines:[{p:xs.map((x,i)=>[x,pr[i]]),c:'var(--grey)',w:3},{p:xs.map((x,i)=>[x,li[i]]),c:'var(--red)',w:2,d:'6 4'},{p:xs.map((x,i)=>[x,po[i]]),c:'var(--blue)',w:3}],
+   vl:[[.05,'var(--mut)']],
+   labels:[{x:xs[im(pr)],y:pr[im(pr)],t:'prior',a:'middle',c:'var(--mut)'},{x:xs[im(li)],y:li[im(li)]+top*.04,t:'likelihood',a:xs[im(li)]>xs[im(po)]?'start':'end',c:'var(--red)'},{x:xs[im(po)],y:po[im(po)]+top*.04,t:'posterior',a:xs[im(li)]>xs[im(po)]?'end':'start',c:'var(--blue)'}]});
+  $('#bs',root).innerHTML=`<div>Data estimate<b>${n?pct(k/n):'–'}</b></div><div>Posterior mean<b class="bl">${pct(pm)}</b></div><div>94% interval<b>${pct(q(.03))} – ${pct(q(.97))}</b></div><div>Chance it beats 5%<b class="r">${Math.round(gt*100)}%</b></div>`};
+ bindInputs(root,()=>{draw();diag()});redraw=draw;diag();}};
+
+/* PART III: adstock + saturation */
+const PAT={pulse:i=>i===2?100:0,flight:i=>[2,3,4,10,11,12,18,19,20].includes(i)?100:0,always:i=>60+25*Math.sin(i/2.3)+12*Math.sin(i*1.7)};
+W.blocks={html:()=>`<section><h3>Adstock: spread spend over later weeks</h3>
+${tabs('ap',[['pulse','One pulse'],['flight','TV-style flighting'],['always','Always-on']],S.inp.ap||'flight')}
+${sl('aa','Retention α',0,.95,.01,.65)}
+<div class="chk"><label><input type="checkbox" id="an" ${S.inp.an==='0'?'':'checked'}> Normalise weights so they sum to one (both libraries do)</label></div>
+<svg id="ad" role="img" aria-label="Weekly spend bars and adstocked line"></svg><div class="stat" id="as"></div>
+<p class="note">Grey bars: spend. Line: adstocked spend, 8-week window. True retention in the workshop: TV 0.65, video 0.50, social 0.30, display 0.20, search 0.10.</p></section>
+<section><h3>Saturation: the next dollar earns less</h3>
+${tabs('sc',[['log','Logistic (PyMC-Marketing)'],['hill','Hill (Meridian)']],S.inp.sc||'log')}
+<div id="scl"></div>
+${sl('sx','Weekly spend (× max seen)',.05,1.45,.01,.5)}
+<svg id="sv" role="img" aria-label="Saturation curve with tangent at chosen spend"></svg><div class="stat" id="ss"></div>
+<p class="note">Response is shown as a share of the channel’s maximum possible contribution β. The shaded zone lies beyond the highest spend ever observed: the curve there is assumption, not evidence.</p></section>`,
+init(root){
+ const ad=()=>{const pat=S.inp.ap||'flight',a=num('aa'),nm=$('#an').checked,N=24;$('#aa-o').textContent=a.toFixed(2);
+  const x=[...Array(N)].map((_,i)=>PAT[pat](i)),w=[...Array(9)].map((_,l)=>a**l),ws=nm?w.reduce((p,q)=>p+q):1;
+  const y=x.map((_,t)=>w.reduce((s,wl,l)=>s+(t-l>=0?wl*x[t-l]:0),0)/ws);const top=Math.max(110,...y)*1.1;
+  plot($('#ad',root),{h:220,x:[-.5,N-.5],y:[0,top],yt:[0,50,100].concat(top>220?[200]:[]),xt:[0,4,8,12,16,20],xf:v=>'wk '+(v+1),bars:x.map((v,i)=>[i,v]),lines:[{p:y.map((v,i)=>[i,v]),c:'var(--red)',w:3}]});
+  const hl=a>0?Math.log(.5)/Math.log(a):0;
+  $('#as',root).innerHTML=`<div>Half-life<b class="r">${a>0?f1(hl)+' wk':'none'}</b></div><div>Effect left after 8 weeks<b>${pct(a**8)}</b></div>`};
+ const SC=()=>S.inp.sc||'log';
+ const pars=()=>{$('#scl',root).innerHTML=SC()==='log'?sl('sl','Speed λ',.5,6,.1,2.5):sl('se','Half-saturation ec',.1,1.5,.01,.5)+sl('sh','Slope',.5,4,.1,1);bindInputs($('#scl',root),sat)};
+ const sat=()=>{const t=SC(),xv=num('sx');$('#sx-o').textContent=xv.toFixed(2);
+  let f;if(t==='log'){const l=num('sl');$('#sl-o').textContent=l.toFixed(1);f=x=>(1-Math.exp(-l*x))/(1+Math.exp(-l*x))}
+  else{const e=num('se'),s=num('sh');$('#se-o').textContent=e.toFixed(2);$('#sh-o').textContent=s.toFixed(1);f=x=>x<=0?0:x**s/(x**s+e**s)}
+  const xs=[...Array(150)].map((_,i)=>i/100),h=1e-4,y=f(xv),d=(f(xv+h)-f(xv-h))/(2*h),avg=y/xv;
+  const x0=Math.max(0,xv-.35),x1=Math.min(1.49,xv+.35);
+  plot($('#sv',root),{h:240,x:[0,1.5],y:[0,1.05],yt:[0,.5,1],yf:v=>Math.round(v*100)+'%',xt:[0,.5,1,1.5],xf:v=>v+'×',shade:[[1,1.5,'extrapolation']],
+   lines:[{p:xs.map(x=>[x,f(x)]),c:'var(--blue)',w:3},{p:[[0,0],[xv,y]],c:'var(--mut)',w:1.5,d:'4 4'},{p:[[x0,Math.max(0,y+d*(x0-xv))],[x1,Math.min(1.05,y+d*(x1-xv))]],c:'var(--red)',w:2}],dots:[[xv,y,'var(--red)',6]],
+   labels:[{x:x1,y:Math.min(1.02,y+d*(x1-xv)),t:'marginal',a:'end',c:'var(--red)'}]});
+  $('#ss',root).innerHTML=`<div>Average return<b class="bl">${f2(avg)}</b></div><div>Marginal return<b class="r">${f2(d)}</b></div><div>Marginal ÷ average<b>${Math.round(d/avg*100)}%</b></div>`};
+ bindTabs(root,'ap',ad);bindTabs(root,'sc',()=>{pars();sat()});
+ $('#aa',root).addEventListener('input',e=>{S.inp.aa=e.target.value;save();ad()});
+ $('#an',root).addEventListener('change',e=>{S.inp.an=e.target.checked?'1':'0';save();ad()});
+ $('#sx',root).addEventListener('input',e=>{S.inp.sx=e.target.value;save();sat()});
+ pars();redraw=()=>{ad();sat()};}};
+
+/* PART IV: difficulties + predict */
+const DIF=[[1,'Multicollinearity','Search and social budgets move together (correlation about 0.8)','The model cannot tell which of the two caused the sales','d'],
+[2,'Confounding by demand','Search spend follows an unobserved demand index that also drives sales','Search gets credit for sales that demand caused','s'],
+[3,'Seasonal budgets','All channels spend more in Q4, when sales are high anyway','Media and seasonality are entangled','s'],
+[4,'Flighting','TV runs in 6-week bursts with silent weeks between','Many zeros, but also useful on/off variation','d'],
+[5,'Channel launched mid-way','Video starts after 60 weeks','A structural zero block and less data for that channel','d'],
+[6,'A weak channel','Display has a small budget and a small effect','Its signal is smaller than the noise','d'],
+[7,'Different carry-over','TV retains 65% a week, search 10%','Adstock must be learned per channel','d'],
+[8,'Non-linear trend','Growth accelerates part-way through','A straight-line trend is not enough','m'],
+[9,'Holidays','Black Friday and Christmas spikes','Large outliers if not modelled','m'],
+[10,'Price promotions','14 discount weeks','A strong non-media driver','m'],
+[11,'Omitted variable','Competitor promotions cut sales but are not in the data','Unexplained dips; inflated noise (but no bias)','s'],
+[12,'Supply-shock outlier','A 2-week stock-out nobody recorded','A level outlier the analyst must find','m'],
+[13,'Missing values','Two weeks of display spend are missing','Must be handled explicitly','m'],
+[14,'Short history','156 weeks, 5 channels','Low data-to-parameter ratio','d']];
+const GN={d:'Data limitations',s:'Selection bias',m:'Modelling'};
+const PRED={tv:[0,'Flighting gives clean on/off variation and TV is uncorrelated with the other channels. Every model with the demand control estimates it within a few percent.'],search:[1,'Confounded with demand and correlated with social. M0 put its ROAS at 6 against a true 2.5.'],social:[1,'Correlated about 0.8 with search: the data knows their sum better than their split.'],display:[1,'Under 0.5% of sales, far below the $14,000 weekly noise. No model measured it.'],video:[1,'Launched after 60 weeks, so it has the shortest history and the least-determined curve.']};
+W.data={html:()=>`<section><h3>Predict before any model is fitted: which channels will be hard to measure?</h3>
+<div id="pg">${CH.map(c=>`<div class="pick" data-c="${c}"><b>${CN[c]}</b><div class="row"><button data-v="0">Easy to measure</button><button data-v="1">Hard to measure</button></div><div class="fbx"></div></div>`).join('')}</div><p id="psc" class="fb"></p></section>
+<section><h3>The fourteen difficulties built into the data</h3>${tabs('dg',[['all','All 14'],['d','Data limitations'],['s','Selection bias'],['m','Modelling']],S.inp.dg||'all')}
+<div class="cards" id="dc2"></div><p class="note">Grouped as in Chan and Perry (2017). Each difficulty breaks one of their five conditions for a trustworthy MMM on purpose.</p></section>`,
+init(root){
+ const S0=S.inp.pred||{};
+ const pr=()=>{let sc=0,n=0;$$('.pick',root).forEach(p=>{const c=p.dataset.c,v=S0[c];$$('button',p).forEach(b=>b.setAttribute('aria-pressed',String(v!=null&&+b.dataset.v===v)));const fb=$('.fbx',p);
+   if(v==null){fb.innerHTML='';return}n++;const ok=v===PRED[c][0];if(ok)sc++;fb.innerHTML=`<p class="fb ${ok?'ok':'no'}"><b>${ok?'Right.':'Not quite.'}</b> ${PRED[c][1]}</p>`});
+   $('#psc',root).textContent=n?`${sc} of ${n} right so far.`:''};
+ $('#pg',root).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S0[b.closest('.pick').dataset.c]=+b.dataset.v;S.inp.pred=S0;save();pr()});pr();
+ const dg=g=>{$('#dc2',root).innerHTML=DIF.filter(d=>g==='all'||d[4]===g).map(d=>`<div class="card"><span class="g">${d[0]} · ${GN[d[4]]}</span><b>${d[1]}</b>${d[2]}.<br><span style="color:var(--red)">${d[3]}.</span></div>`).join('')};
+ bindTabs(root,'dg',dg);dg(S.inp.dg||'all');}};
+
+/* PART V: triage + OLS + VIF */
+const TRI=[{w:'Display spend, 22 and 29 Jul 2024',s:'Missing values',o:['Drop the two weeks','Fill with zero','Interpolate and flag'],a:2,why:['Dropping rows splices together weeks that are not adjacent and breaks adstock.','Display is always-on; neighbouring weeks have ordinary spend, so zero is unlikely.','A reporting gap is likelier than zero spend; the flag keeps the choice visible. On a real project, ask for the invoices first.']},
+{w:'Week of 24 Nov 2025, robust z +4.84',s:'Black Friday',o:['Delete the week','Add a holiday indicator','Leave it unexplained'],a:1,why:['Never delete silently: it is a real, explainable event.','Explain outliers with variables when you can.','The model would push the spike into noise, or into media that happened to spend that week.']},
+{w:'Weeks of 18 and 25 Aug 2025, z −5.11 and −4.98',s:'No holiday, no promotion; operations confirms a warehouse stock-out',o:['Delete both weeks','Add a stock-out indicator','Leave them unexplained'],a:1,why:['Deleting breaks the weekly sequence adstock needs.','Sales were capped by supply, not demand; the indicator absorbs the dip without deleting rows.','The dip would be blamed on marketing or inflate the noise.']},
+{w:'Week of 15 Apr 2024, z −3.66',s:'No confirmed cause',o:['Delete the week','Invent an indicator','Keep it, unexplained'],a:2,why:['There is no reason to drop it.','An indicator needs a confirmed cause; otherwise you are fitting noise.','It stays in the noise term. (It was a hidden competitor promotion: difficulty 11.)']}];
+W.eda={html:()=>`<section><h3>Triage the problem weeks</h3><div id="tri">${TRI.map((t,i)=>`<div class="pick" data-i="${i}"><b>${t.w}</b><span class="g" style="color:var(--mut)"> ${t.s}</span><div class="row">${t.o.map((o,j)=>`<button data-j="${j}">${o}</button>`).join('')}</div><div class="fbx"></div></div>`).join('')}</div></section>
+<section><h3>The baseline regression fits well and attributes wrongly</h3>${forest([['tv',.648,.530,.765,1.414],['search',4.105,2.702,5.507,2.482],['social',2.383,.693,4.074,1.169],['display',.618,-2.761,3.998,.398],['video',1.266,-.541,3.072,1.816]].map(r=>({k:CN[r[0]],m:r[1],lo:r[2],hi:r[3],t:r[4]})),6,-3)}
+<p class="note">OLS return per dollar with 95% Newey-West intervals, against the true ROAS. R² 0.88, Durbin-Watson 1.13: residuals are autocorrelated, a sign of missing carry-over and season. TV is underestimated by more than half because its effect lands in later weeks.</p></section>
+<section><h3>Variance inflation factors</h3>${hbars([['TV',1.04],['Search',5.82,'r'],['Social',3.93],['Display',1.05],['Video',1.6],['Demand proxy',2.7],['Price',1.07]],7)}
+<p class="note">Above 5 is a warning. Search is tied to social (correlation about 0.8) and to the demand proxy: the fingerprint of confounding.</p></section>`,
+init(root){const T=S.inp.tri||{};const r=()=>$$('#tri .pick',root).forEach(p=>{const i=+p.dataset.i,v=T[i];$$('button',p).forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.j===v)));const fb=$('.fbx',p);if(v==null){fb.innerHTML='';return}const ok=v===TRI[i].a;fb.innerHTML=`<p class="fb ${ok?'ok':'no'}"><b>${ok?'Good call.':'Reconsider.'}</b> ${TRI[i].why[v]}${ok?'':' Better: '+TRI[i].o[TRI[i].a].toLowerCase()+'.'}</p>`});
+ $('#tri',root).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;T[b.closest('.pick').dataset.i]=+b.dataset.j;S.inp.tri=T;save();r()});r();}};
+
+/* PART VI / VII data */
+const TRUTH_N={tv:1.41,search:2.48,social:1.17,display:.40,video:1.82},TRUTH_G={tv:1.39,search:2.56,social:1.20,display:.40,video:1.81};
+const MOD={
+ m0:{name:'M0 naive',lib:'p',r:[[1.26,1.09,1.45],[6.04,4.41,7.81],[.94,0,2.5],[.52,0,1.92],[2.28,.6,4.09]],n:'No demand control. Max R-hat 1.01, min ESS 1,243, one divergence. Training R² 0.95, holdout error 1.8%. Media share of sales 45% against a true 29%.'},
+ m1:{name:'M1 + demand',lib:'p',r:[[1.36,1.2,1.54],[2.23,.95,3.79],[1.3,.04,2.83],[.61,0,1.98],[1.2,.04,2.4]],n:'Brand search index added. R-hat 1.00, no divergences. Training R² 0.97, holdout error 2.3%. Residuals clean: Durbin-Watson 1.91, Ljung-Box p 0.53. Tripling the effect-size prior width moved medians by at most 0.06.'},
+ m2:{name:'M2 calibrated',lib:'p',r:[[1.36,1.19,1.53],[2.2,1.36,3.09],[.88,.68,1.15],[.65,0,2.07],[1.61,.84,2.7]],n:'Five lift tests (two search, two social, one video), each with 15% noise. Intervals shrink about 40% for search, 80% for social, 20% for video. Social just misses: one test came in nearly two standard errors low. Media share 27% (23–32%), truth 29.4%.'},
+ n1:{name:'N1 national',lib:'m',r:[[1.45,1.2,1.73],[1.41,.2,2.8],[1.35,.12,3.01],[.98,.09,2.89],[1.66,.28,3.32]],n:'The same Meridian model on the geo data summed to one national series. Search is far too low; TV is unchanged.'},
+ g1:{name:'G1 geo',lib:'m',r:[[1.44,1.2,1.73],[2.5,1.26,4.18],[1.64,.55,2.91],[.85,.09,2.45],[1.45,.63,2.47]],n:'20 regions, default ROI priors, 12 knots. All five truths inside. Search corrected by comparing regions with more and less search per person in the same week. Display stays near the prior.'},
+ g2:{name:'G2 calibrated',lib:'m',r:[[1.44,1.2,1.74],[2.75,2.19,3.29],[1.26,.86,1.8],[.85,.09,2.32],[1.86,1.32,2.45]],n:'Experimental ROIs for search (2.69 ± 0.30), social (1.18 ± 0.25) and video (2.01 ± 0.40) turned into LogNormal priors. Display, untested, does not move.'}};
+const rowsOf=(k,T)=>MOD[k].r.map((v,i)=>({k:CN[CH[i]],m:v[0],lo:v[1],hi:v[2],t:T[CH[i]]}));
+function modelView(root,id,keys,T,def){const box=$('#'+id+'b',root);const d=k=>{box.innerHTML=forest(rowsOf(k,T),8)+`<p class="note">${MOD[k].n}</p>`};bindTabs(root,id,d);d(S.inp[id]||def)}
+
+W.pymc={html:()=>`<section><h3>Build the model in steps and watch search move</h3>${tabs('pv',[['m0','M0 naive'],['m1','M1 + demand proxy'],['m2','M2 + lift tests']],S.inp.pv||'m0')}<div id="pvb"></div></section>
+<section><h3>Average versus marginal return in M1 (true values)</h3>${hbars([['Search avg',2.6],['Search marginal',1.65,'r'],['TV avg',1.33],['TV marginal',1.07,'r'],['Social marginal',.94,'r'],['Display marginal',.38,'r']],2.8)}
+<p class="note">At typical spend in active weeks. Marginal is below average for every channel. Social and display lose money on the next dollar; those are what the optimiser cuts in Part IX.</p></section>
+<section><h3>The priors, in plain words</h3><div class="scroll"><table class="stack"><thead><tr><th>Parameter</th><th>Prior</th><th>Meaning</th></tr></thead><tbody>
+${[['Intercept','Normal(0.5, 0.25)','Baseline is likely around half of peak sales'],['Retention α','Beta(1, 3)','Probably low, high values possible'],['Saturation λ','Gamma(3, 1)','Curve bends within the observed range'],['Effect size β','HalfNormal, scaled by spend share','Never negative; bigger budgets can matter more'],['Controls γ','Normal(0, 0.3)','Can push sales up or down'],['Seasonality','Laplace(0, 0.1)','Shrinks unneeded waves to zero'],['Trend bends','Laplace(0, 0.1)','Most changepoints do nothing'],['Noise σ','HalfNormal(0.2)','Well under 20% of peak sales']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div></section>`,
+init(root){modelView(root,'pv',0,TRUTH_N,'m0')}};
+
+const knT=i=>{const s=Math.sin(2*Math.PI*i/52),c=Math.cos(2*Math.PI*i/52);return 20+.06*i+6*c+3*Math.sin(4*Math.PI*i/52)};
+const tvB=i=>{const ph=i%12;return ph<6?5*(1-.65**(ph+1))/(1-.65):5*(1-.65**6)/(1-.65)*.65**(ph-5)};
+W.meridian={html:()=>`<section><h3>Knots: how flexible should the baseline be?</h3>${sl('kn','Number of knots',1,143,1,12)}
+<svg id="kv" role="img" aria-label="Shared weekly movement and the knot-based time effect"></svg><p id="kt" class="fb" aria-live="polite"></p>
+<p class="note">Illustration of the mechanism. Grey: what every region shares each week (trend, season, and the bursts of nationally bought TV). Blue: the time effect through the knots. The workshop used 12 over 143 training weeks.</p></section>
+<section><h3>What regional data and experiments add</h3>${tabs('mv',[['n1','N1: national series'],['g1','G1: 20 regions'],['g2','G2: + experiments']],S.inp.mv||'g1')}<div id="mvb"></div></section>
+<section><h3>Inside a geo experiment: difference-in-differences</h3>${tabs('dx',[['dark','Go dark: search off'],['up','Scale up: search doubled']],S.inp.dx||'dark')}<div id="dxb"></div>
+<p class="note">10 of 20 regions treated at random for 8 weeks. Effect = (treated during − before) − (control during − before). Chance variation from 2,000 placebo splits of the regions.</p></section>`,
+init(root){
+ const kn=()=>{const K=num('kn');$('#kn-o').textContent=K;const N=143,y=[...Array(N)].map((_,i)=>knT(i)+tvB(i));
+  const pos=K===1?[0]:[...Array(K)].map((_,j)=>Math.round(j*(N-1)/(K-1)));
+  const val=pos.map((p,j)=>{const a=j?Math.round((pos[j-1]+p)/2):0,b=j<pos.length-1?Math.round((p+pos[j+1])/2):N-1;let s=0,c=0;for(let i=a;i<=b;i++){s+=y[i];c++}return s/c});
+  const te=K===1?y.map(()=>val[0]):y.map((_,i)=>{let j=pos.findIndex(p=>p>=i);if(j<=0)return val[0];const t=(i-pos[j-1])/(pos[j]-pos[j-1]);return val[j-1]+t*(val[j]-val[j-1])});
+  plot($('#kv',root),{h:220,l:16,x:[0,N-1],y:[8,42],xt:[0,52,104,142],xf:v=>'wk '+(v+1),lines:[{p:y.map((v,i)=>[i,v]),c:'var(--grey)',w:2},{p:te.map((v,i)=>[i,v]),c:'var(--blue)',w:3}],dots:pos.length<=60?pos.map((p,j)=>[p,val[j],'var(--blue)',3.5]):[]});
+  const t=$('#kt',root);
+  if(K<6){t.className='fb no';t.innerHTML='<b>Too stiff.</b> The baseline cannot follow trend and season, so media absorbs the difference and gets too much credit.'}
+  else if(K<=30){t.className='fb ok';t.innerHTML='<b>Workable.</b> The baseline follows trend and the yearly cycle but cannot copy the week-to-week TV bursts, so TV stays identifiable.'}
+  else{t.className='fb no';t.innerHTML='<b>Too flexible for national media.</b> The time effect starts copying the TV bursts. With one knot per week, TV, which is the same in every region, could not be estimated at all.'}};
+ $('#kn',root).addEventListener('input',e=>{S.inp.kn=e.target.value;save();kn()});redraw=kn;
+ modelView(root,'mv',0,TRUTH_G,'g1');
+ const DX={dark:{cost:'Spend saved $97,000',tru:186,est:210,ch:68,p:'below 0.001',ret:'2.17 per dollar, against a true 1.92',n:'Unmistakable, but about 13% too large, and a real-world standard error of about 0.7 per dollar: two to three times noisier than the experiments assumed in calibration. Powerful and expensive: it gave up $186,000 of sales to save $97,000.'},
+  up:{cost:'Extra spend $97,000',tru:39,est:12,ch:58,p:'0.84',ret:'0.13 per dollar, against a true 0.40',n:'Search is far along its saturation curve, so doubling it returns 40 cents per dollar. The test cannot see this: the estimate is buried in chance variation. It measures what budget decisions need, and is very hard to power.'}};
+ const dx=k=>{const d=DX[k];$('#dxb',root).innerHTML=`<p style="margin:0 0 8px">${d.cost}</p>${hbars([['True effect',d.tru,'r'],['Estimated',d.est],['± chance',d.ch,'g']],230,v=>'$'+v+'k')}<div class="stat"><div>p-value<b>${d.p}</b></div><div>Estimated return<b class="bl">${d.ret.split(',')[0]}</b>${d.ret.split(',')[1]}</div></div><p class="note">${d.n}</p>`};
+ bindTabs(root,'dx',dx);dx(S.inp.dx||'dark');}};
+
+/* PART VIII */
+const MET=k=>{const T=MOD[k].lib==='p'?TRUTH_N:TRUTH_G,r=MOD[k].r;return {err:r.reduce((s,v,i)=>s+Math.abs(v[0]-T[CH[i]])/T[CH[i]],0)/5*100,wid:r.reduce((s,v)=>s+v[2]-v[1],0)/5,cov:r.filter((v,i)=>T[CH[i]]>=v[1]&&T[CH[i]]<=v[2]).length}};
+W.compare={html:()=>`<section><h3>Recovery of the true ROAS, six models</h3>${tabs('cm',[['err','Error of the median'],['wid','Interval width'],['cov','Truths covered']],S.inp.cm||'err')}<div id="cmb"></div>
+<p class="note">PyMC-Marketing models (M) are graded on the national dataset, Meridian models on the geo dataset. Computed from the intervals in Parts VI and VII.</p></section>
+<section><h3>How much of sales is media?</h3><div class="stat"><div>Truth<b class="r">29%</b></div><div>M0 naive<b>45%</b></div><div>M1 + demand<b>28%</b></div><div>M2 calibrated<b>27%</b></div></div>
+<p class="note">The total is better identified than its split: collinear channels trade off, their sum stays stable.</p></section>
+<section><h3>Forecast versus attribution</h3>${hbars([['M0 holdout error',1.8,'r'],['M1 holdout error',2.3]],3,v=>f1(v)+'%')}
+<p class="note">The model with the worst search estimate forecasts the held-out quarter best. Fit metrics can rule a model out; they cannot rule it in.</p></section>`,
+init(root){const keys=['m0','m1','m2','n1','g1','g2'];const d=m=>{const v=keys.map(k=>[MOD[k].name,MET(k)[m]]);const mx=m==='cov'?5:Math.max(...v.map(x=>x[1]))*1.05;
+ $('#cmb',root).innerHTML=hbars(v.map(([n,x])=>[n,x,m==='err'&&x>40?'r':m==='cov'&&x<5?'r':'']),mx,m==='err'?(x=>Math.round(x)+'%'):m==='cov'?(x=>x+' of 5'):f2)+`<p class="note">${m==='err'?'Average absolute % error of the posterior medians over five channels. Adding the demand control halved it.':m==='wid'?'Mean width of the 94% intervals in ROAS units. Calibration cut it by about 40% in both libraries.':'How many of the five true values fall inside the 94% interval. Read it together with the width.'}</p>`};
+ bindTabs(root,'cm',d);d(S.inp.cm||'err')}};
+
+/* PART IX: budget game */
+const TP={lam:{tv:2,search:3.5,social:2.5,display:1.5,video:2},beta:{tv:190000,search:78000,social:35000,display:6000,video:50000},mx:{tv:128705.57,search:42103.66,social:32577.53,display:10828.75,video:23836.92}};
+const CUR={tv:34537,search:24480,social:17812,display:4466,video:16487},BUD=97782;
+const resp=(c,x)=>{const z=TP.lam[c]*x/TP.mx[c];return TP.beta[c]*(1-Math.exp(-z))/(1+Math.exp(-z))};
+const marg=(c,x)=>(resp(c,x+50)-resp(c,x-50))/100;
+const tot=a=>CH.reduce((s,c)=>s+resp(c,a[c]),0);
+const OPT=(()=>{const a={};CH.forEach(c=>a[c]=CUR[c]*.7);let left=BUD-CH.reduce((s,c)=>s+a[c],0);while(left>0){const st=Math.min(50,left);let b=null,bv=-1;for(const c of CH)if(a[c]+st<=CUR[c]*1.3){const g=resp(c,a[c]+st)-resp(c,a[c]);if(g>bv){bv=g;b=c}}if(!b)break;a[b]+=st;left-=st}return a})();
+W.budget={html:()=>`<section><h3>Split $97,782 a week; each channel may move 30%</h3>
+<div class="bud" id="bg">${CH.map(c=>`<div class="ln"><span>${CN[c]}</span><input type="range" id="b-${c}" min="${Math.round(CUR[c]*.7)}" max="${Math.round(CUR[c]*1.3)}" step="1" value="${S.inp['b-'+c]??CUR[c]}" aria-label="${CN[c]} weekly spend"><output id="b-${c}-o"></output></div><div class="mr" id="m-${c}"></div>`).join('')}</div>
+<div class="row"><button id="bcur">Current split</button><button id="bshift">Move $1,000 to the best next dollar</button><button id="bopt" class="pri">Show the true optimum</button></div>
+<div class="stat" id="bst"></div><div class="bar"><i id="bgb" style="width:0"></i></div><p class="note" id="bn"></p>
+<p class="note">Scored with the true logistic response curves from the answer key (true_params.json), at steady weekly spend. This is the grading the workshop does in Section 9.4.</p></section>
+<section><h3>What the two models recommended</h3><div class="scroll"><table class="stack"><thead><tr><th>Channel</th><th>True optimum</th><th>PyMC-Marketing M2</th><th>Meridian G2</th></tr></thead><tbody>
+<tr><td>TV</td><td>+19%</td><td>+30% (upper bound)</td><td>+8%</td></tr><tr><td>Social</td><td>−30%</td><td>Cut</td><td>Cut, not all the way</td></tr><tr><td>Display</td><td>−30%</td><td>Cut</td><td>Cut</td></tr><tr><td>Video</td><td>Kept</td><td>About −20%</td><td>Nudged up</td></tr></tbody></table></div>
+<p class="note">As described in the notebook (Section 9.5). Each model’s plan captured 85–90% of the achievable gain in its own dataset.</p></section>`,
+init(root){
+ const get=()=>{const a={};CH.forEach(c=>a[c]=num('b-'+c));return a};
+ const set=a=>{CH.forEach(c=>{const v=Math.round(a[c]);$('#b-'+c).value=v;S.inp['b-'+c]=$('#b-'+c).value});save();up()};
+ const base=tot(CUR),best=tot(OPT)-base;
+ const up=()=>{const a=get(),used=CH.reduce((s,c)=>s+a[c],0),ms=CH.map(c=>marg(c,a[c])),hi=Math.max(...ms),lo=Math.min(...ms);
+  CH.forEach((c,i)=>{const ch=(a[c]/CUR[c]-1)*100;$('#b-'+c+'-o').textContent=usd(a[c]);$('#m-'+c).innerHTML=`${ch>=0?'+':''}${Math.round(ch)}% · next dollar returns <b class="${ms[i]===hi?'hi':ms[i]===lo?'lo':''}">${f2(ms[i])}</b> · average ${f2(resp(c,a[c])/a[c])}`});
+  const g=tot(a)-base,diff=used-BUD,okb=Math.abs(diff)<=300;
+  $('#bst',root).innerHTML=`<div>Budget used<b class="${okb?'':'r'}">${usd(used)}</b></div><div>Weekly media sales<b>${usd(tot(a))}</b></div><div>Gain over current<b class="${g>=0?'bl':'r'}">${g>=0?'+':'−'}${usd(Math.abs(g))}</b></div><div>Share of best gain<b>${okb?Math.round(g/best*100)+'%':'–'}</b></div>`;
+  $('#bgb').style.width=okb?Math.max(0,Math.min(100,g/best*100))+'%':'0';
+  $('#bn',root).textContent=okb?(g/best>.97?'You have found the optimum: the next dollar earns about the same wherever the constraints allow it to go.':'Move money from the channel whose next dollar earns least (red) to the one whose next dollar earns most (blue).'):(diff>0?`Over budget by ${usd(diff)}: take money out of a channel.`:`Under budget by ${usd(-diff)}: put the rest into a channel.`)};
+ bindInputs($('#bg',root),up);
+ $('#bcur',root).onclick=()=>set(CUR);$('#bopt',root).onclick=()=>set(OPT);
+ $('#bshift',root).onclick=()=>{const a=get();let fr=null,to=null,fv=1e9,tv=-1;for(const c of CH){const m=marg(c,a[c]);if(a[c]-1000>=CUR[c]*.7-1&&m<fv){fv=m;fr=c}if(a[c]+1000<=CUR[c]*1.3+1&&m>tv){tv=m;to=c}}if(fr&&to&&fr!==to&&tv>fv){a[fr]-=1000;a[to]+=1000;set(a)}else $('#bn',root).textContent='No $1,000 move improves the plan within the constraints.'};
+ up();}};
+
+/* PART X */
+const CK=[['Before modelling',['Define the decision that depends on the answer','Audit the data: shape, types, gaps, missing values, zeros','Explain outliers with indicators; do not delete them','Look at correlations and VIF','List the confounders and find a control or proxy for each','Use regional data if you have it; check regional variation','Fit a simple baseline']],
+['Modelling',['Choose priors deliberately and write down why','Run a prior predictive check','Hold out the most recent period; scale on training data only','Fit with several chains']],
+['After fitting',['Check convergence first: R-hat, ESS, divergences, trace plots','Check the fit: in- and out-of-sample accuracy, coverage','Check the residuals: pattern, autocorrelation, shape','Report intervals, not just point estimates','Run a prior sensitivity analysis','Calibrate with experiments; plan tests for the widest intervals','Remember that fit does not validate attribution']],
+['Decisions',['Optimise with constraints near the range of the data','Treat recommendations as hypotheses: move part-way, measure','Track every run: settings, seed, data version, metrics']]];
+const CHOOSE=[['I have geo-level data and want a guided workflow with built-in reporting','m'],['I think in ROI and my experiments are expressed as ROI','m'],['I have reach and frequency data (for example YouTube)','m'],['I want to combine components freely: adstock and saturation families, Fourier seasonality, Gaussian-process effects','p'],['I want to calibrate to lift tests at specific spend levels','p'],['I need to extend the model with my own PyMC code','p'],['I need forecasts of future sales, not only attribution','p']];
+const GL=[['Adstock','Transformation that spreads the effect of advertising over later periods.'],['Baseline','Sales without media: intercept, trend, seasonality and controls.'],['Calibration','Using experimental results to constrain an MMM.'],['Chain','One independent run of an MCMC sampler.'],['Confounder','A variable that affects both spend and sales, creating a spurious association.'],['Contribution','The part of sales attributed to a channel.'],['Credible interval','A range containing the unknown with stated posterior probability.'],['Divergence','A NUTS warning that a region was not explored accurately.'],['do operator','Sets a model variable to a fixed value; used to simulate from known parameters.'],['ESS','Effective sample size: how many independent draws the correlated draws are worth.'],['Flighting','Running advertising in bursts separated by pauses.'],['Fourier terms','Sine and cosine waves used to model smooth seasonality.'],['HDI','Highest density interval: the narrowest credible interval.'],['Hill function','Saturation curve with half-saturation point ec and slope.'],['Holdout','Data kept out of fitting, used to test predictions.'],['Incrementality','Sales caused by marketing that would not have happened otherwise.'],['Knots','Points in time where Meridian estimates the baseline level, interpolating in between.'],['Lift test','A randomised experiment measuring the effect of a change in spend.'],['Likelihood','The probability of the data given the parameters.'],['MAPE','Mean absolute percentage error.'],['Marginal ROAS','Return on the next dollar spent.'],['MCMC','Markov chain Monte Carlo: algorithms that draw samples from a posterior.'],['Multicollinearity','Strong correlation among predictors, so their separate effects are hard to estimate.'],['NUTS','No-U-Turn Sampler, the MCMC algorithm both libraries use.'],['Omitted-variable bias','Bias from leaving a confounder out of the model.'],['Posterior','The distribution of the parameters after combining prior and data.'],['Prior','Beliefs about parameters before seeing the data.'],['R-hat','Convergence diagnostic comparing chains; should be below 1.01.'],['ROAS / ROI','Incremental sales per dollar of spend.'],['Saturation','Diminishing returns to additional spend.'],['VIF','Variance inflation factor, a measure of multicollinearity.'],['Warm-up','Initial MCMC steps, discarded, during which the sampler adapts.']];
+const SRC=[['Jin et al. (2017), Bayesian Methods for Media Mix Modeling with Carryover and Shape Effects','https://research.google/pubs/pub46001/'],['Chan & Perry (2017), Challenges and Opportunities in Media Mix Modeling','https://research.google/pubs/pub45998/'],['Cunningham, Causal Inference: The Mixtape','https://mixtape.scunning.com/'],['Vehtari et al. (2021), an improved R-hat','https://arxiv.org/abs/1903.08008'],['Gelman et al. (2020), Bayesian Workflow','https://arxiv.org/abs/2011.01808'],['Google Meridian documentation','https://developers.google.com/meridian'],['PyMC-Marketing documentation','https://www.pymc-marketing.io'],['Workshop repository','https://github.com/shayanAbbasi1995/mmm-synth-data-pymc-meridian']];
+W.workflow={html:()=>{let k=0;return `<section><h3>Workflow checklist</h3><div class="bar"><i id="ckb"></i></div><p class="note" id="ckn" style="margin-top:-6px"></p>
+<div class="chk" id="ck">${CK.map(([g,its])=>`<h4>${g}</h4>${its.map(t=>{const i=k++;return `<label><input type="checkbox" id="ck${i}" ${S.chk[i]?'checked':''}> ${i+1}. ${t}</label>`}).join('')}`).join('')}</div></section>
+<section><h3>Which library fits your situation?</h3><div class="chk" id="ch">${CHOOSE.map((c,i)=>`<label><input type="checkbox" id="ch${i}" ${S.inp['ch'+i]?'checked':''}> ${c[0]}</label>`).join('')}</div><div class="stat" id="chs"></div>
+<p class="note">Each can do the other’s job: PyMC-Marketing fits geo panels, Meridian fits national data. For an important decision, fit both to the same data; where they disagree, an experiment is worth its cost.</p></section>
+<section><h3>Glossary</h3><input type="search" id="gq" placeholder="Search terms" aria-label="Search the glossary" value="${S.inp.gq||''}" style="width:100%"><dl class="gl" id="gl"></dl></section>
+<section><h3>Limits of the workshop study</h3>
+<details><summary>Each library was fitted to data in its own form</summary><p>Both models were well specified, which real data never allows. Expect larger errors in practice.</p></details>
+<details><summary>One dataset of each kind, one seed</summary><p>Differences of a few percentage points are within what another random draw could produce.</p></details>
+<details><summary>Effects were constant, additive and had no funnel</summary><p>Real effectiveness drifts; channels interact (TV drives searches); controlling for search volume then removes part of TV’s effect.</p></details>
+<details><summary>Simple regions, single split</summary><p>Regions shared seasonality and had no spill-overs. Rolling-origin cross-validation over several cut-offs is more reliable than one holdout.</p></details></section>
+<section><h3>Sources</h3><ul class="tk">${SRC.map(s=>`<li><a href="${s[1]}" style="color:var(--blue)">${s[0]}</a></li>`).join('')}</ul></section>`},
+init(root){const n=CK.reduce((s,g)=>s+g[1].length,0);
+ const ck=()=>{const d=[...Array(n)].filter((_,i)=>S.chk[i]).length;$('#ckb').style.width=d/n*100+'%';$('#ckn',root).textContent=`${d} of ${n} done`};
+ $('#ck',root).addEventListener('change',e=>{const i=+e.target.id.slice(2);S.chk[i]=e.target.checked;save();ck()});ck();
+ const ch=()=>{let m=0,p=0;CHOOSE.forEach((c,i)=>{if($('#ch'+i).checked)c[1]==='m'?m++:p++});$('#chs',root).innerHTML=`<div>Points to Meridian<b class="bl">${m}</b></div><div>Points to PyMC-Marketing<b class="r">${p}</b></div>`};
+ $('#ch',root).addEventListener('change',e=>{S.inp[e.target.id]=e.target.checked;save();ch()});ch();
+ const gl=()=>{const q=$('#gq').value.toLowerCase();S.inp.gq=$('#gq').value;save();$('#gl',root).innerHTML=GL.filter(g=>(g[0]+' '+g[1]).toLowerCase().includes(q)).map(g=>`<dt>${g[0]}</dt><dd>${g[1]}</dd>`).join('')||'<dd>No match.</dd>'};
+ $('#gq',root).addEventListener('input',gl);gl();}};
+
+/* ---------- render ---------- */
+function nav(){$('#steps').innerHTML=P.map(p=>`<a href="#${p.id}" class="${p.id===S.v?'on':''} ${S.done[p.id]?'done':''}" ${p.id===S.v?'aria-current="page"':''}><b>${p.n}</b>${p.short}</a>`).join('');const on=$('#steps a.on');on&&on.scrollIntoView({block:'nearest',inline:'nearest'})}
+function quizHTML(p){return p.quiz.map((q,i)=>{const a=S.quiz[p.id+i];return `<div class="q" data-i="${i}"><p>${i+1}. ${q.q}</p><div class="opts">${q.o.map((o,j)=>`<button data-j="${j}" class="${a==null?'':j===q.a?'right':j===a?'wrong':''}">${o}</button>`).join('')}</div>${a==null?'':`<p class="why"><b>${a===q.a?'Correct.':'Not quite.'}</b> ${q.w}</p>`}</div>`}).join('')}
+function render(id,jump){
+  const i=P.findIndex(p=>p.id===id),p=P[i<0?0:i];S.v=p.id;save();redraw=null;
+  const prev=P[i-1],next=P[i+1];
+  $('#main').innerHTML=`<section class="band"><div class="wrap grid"><div><div class="intro"><div class="kick">${p.kick}</div><h2>${p.title}</h2><p class="lead">${p.lead}</p></div><div class="fig" id="fig">${W[p.id].html()}</div></div>
+<aside><h3>${p.id==='start'?'How to use this course':'Steps and tools'}</h3><ol class="st">${p.steps.map(s=>`<li><b>${s[0]}</b>${s[1]}${s[2].length?'<br>'+s[2].map(t=>`<span class="tool">${t}</span>`).join(''):''}</li>`).join('')}</ol>
+${p.id==='start'?`<h3 style="margin-top:20px">The stations</h3><ol class="st">${P.slice(1).map(q=>`<li><a href="#${q.id}" style="color:var(--blue)"><b>${q.n}: ${q.short}</b></a>${q.title}</li>`).join('')}</ol>`:''}</aside></div></section>
+<section class="band bot"><div class="wrap">${p.quiz.length?`<div class="two"><div><h3>Key takeaways</h3><ul class="tk">${p.take.map(t=>`<li>${t}</li>`).join('')}</ul></div><div><h3>Check your understanding</h3><div id="qz">${quizHTML(p)}</div></div></div>`:''}
+<div class="nav">${prev?`<a class="btn" href="#${prev.id}">← ${prev.n}: ${prev.short}</a>`:'<span></span>'}
+<span class="row">${p.id!=='start'?`<button id="done">${S.done[p.id]?'Completed ✓ (undo)':'Mark this part complete'}</button>`:''}${next?`<a class="btn pri" href="#${next.id}">${p.id==='start'?'Begin with ':''}${next.n}: ${next.short} →</a>`:''}</span></div></div></section>`;
+  nav();
+  W[p.id].init($('#fig'));
+  if(redraw)requestAnimationFrame(redraw);
+  const qz=$('#qz');qz&&qz.addEventListener('click',e=>{const b=e.target.closest('.opts button');if(!b)return;const qi=+b.closest('.q').dataset.i;S.quiz[p.id+qi]=+b.dataset.j;
+    if(p.quiz.every((_,k)=>S.quiz[p.id+k]!=null))S.done[p.id]=true;save();qz.innerHTML=quizHTML(p);nav();const d=$('#done');d&&(d.textContent=S.done[p.id]?'Completed ✓ (undo)':'Mark this part complete')});
+  const d=$('#done');d&&d.addEventListener('click',()=>{S.done[p.id]=!S.done[p.id];save();d.textContent=S.done[p.id]?'Completed ✓ (undo)':'Mark this part complete';nav()});
+  if(jump)window.scrollTo(0,0);
+}
+const ro=new ResizeObserver(()=>redraw&&redraw());ro.observe($('#main'));
+document.fonts?.ready.then(()=>{nav();redraw&&redraw()});
+addEventListener('hashchange',()=>render(location.hash.slice(1),true));
+function start(d){
+  try{const ls=JSON.parse(localStorage.getItem(KEY)||'null');if(ls)S=Object.assign(S,ls)}catch(e){}
+  if(d&&d.S)S=Object.assign(S,d.S);
+  window.claude?.hot?.snapshot?.(()=>({S}));
+  const h=location.hash.slice(1);render(P.some(p=>p.id===h)?h:S.v||'start',false);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
