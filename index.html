@@ -48,7 +48,7 @@ ol.st li b{display:block;font-size:17px;line-height:1.3;margin-bottom:2px}
 .bot{background:var(--pane)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(24px,4vw,56px)}
 @media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
-ul.tk{padding-left:20px;margin:0}ul.tk li{margin-bottom:8px}
+ul.tk,ol.tk{padding-left:20px;margin:0}ul.tk li,ol.tk li{margin-bottom:8px}
 .q{border-top:1px solid var(--line);padding:14px 0}
 .q p{margin:0 0 10px;font-weight:600}
 .opts{display:flex;flex-direction:column;gap:6px}
@@ -176,16 +176,18 @@ quiz:[
 
 {id:'bayes',n:'Part II',short:'Bayesian basics',kick:'Part II · A short course in Bayesian statistics',
 title:'Posterior is prior times likelihood, and the sampler is checked before any result is read',
-lead:'Both libraries are Bayesian. Three years of weekly data is only about 150 rows for some 30 unknowns, so prior knowledge keeps estimates stable, and the answer comes as a distribution rather than a single number.',
+lead:'Both libraries are Bayesian: every unknown (a channel’s effect, its carry-over, the noise level) gets a probability distribution instead of a single number. This part builds that idea on a one-number example, a shop’s conversion rate, then shows how a computer finds the answer when there are dozens of unknowns, and how to tell whether it succeeded.',
 steps:[
-['State a prior','What you believe before the data. Weakly informative priors rule out the absurd and leave the rest to the data.',['Prior distribution']],
-['Write the likelihood','How the data arises given the unknowns. In the conversion example: buyers out of visitors follow a Binomial distribution.',['Likelihood']],
-['Combine them with Bayes’ rule','Posterior ∝ likelihood × prior. With one unknown you can do it on a grid; with dozens it is impossible to evaluate everywhere.',['Grid approximation']],
-['Draw samples with MCMC','Metropolis is a guided random walk; NUTS (used by both libraries) uses the slope of the posterior for long, well-aimed moves. Any question is then answered by counting samples.',['Metropolis','NUTS sampler','PyMC','JAX (Meridian)']],
-['Check convergence','Run at least four chains. R-hat below 1.01, effective sample size above 400, no divergences. Look at trace and rank plots.',['ArviZ summary','Trace plot','Rank plot']],
-['Run predictive checks','Prior predictive: do simulations from the priors look possible? Posterior predictive: does the fitted model reproduce the data?',['Prior predictive check','Posterior predictive check']]],
-take:['With little data the prior matters; with much data it fades.','A credible interval is a direct probability statement about the unknown, given model and data.','MCMC replaces an impossible calculation with samples.','Convergence certifies the computation, not the model.'],
+['State a prior','Before looking at the data, say which values of each unknown are believable. A conversion rate of 50% is not; 2–10% is. A weakly informative prior rules out the absurd and leaves the rest to the data. In an MMM, channel effects cannot be negative, so their priors start at zero, and a big-budget channel is allowed a bigger effect than a small one.',['Prior distribution','Beta','HalfNormal']],
+['Choose the likelihood','The likelihood is your story of how the data was produced if you knew the unknowns. You do not type in a number for it: you choose its form to match the kind of data, and the data then gives every candidate value a score. Buyers out of visitors: Binomial. Weekly sales in dollars: Normal, centred on the sales the model predicts, with a noise level σ that is estimated too. Both libraries use a Normal likelihood for sales; lift tests add a second likelihood term (Part VI).',['Binomial','Normal','PyMC-Marketing: likelihood setting','Meridian: Normal, σ per region optional']],
+['Combine them with Bayes’ rule','For each candidate value, multiply its prior weight by its likelihood score, then divide by the total of all those products so the results add up to one. The total is called the normalising constant, and that division is why the rule is written posterior ∝ (“proportional to”) likelihood × prior. With one unknown you can list candidate values on a grid and do this by hand (the table in the figure). With 30 unknowns and only 10 candidates each there are 10³⁰ combinations: no computer can list them.',['Bayes’ rule','Grid approximation']],
+['Draw samples with MCMC','Markov chain Monte Carlo replaces “compute the posterior everywhere” with “walk around and record where you go”. The walk visits each region in proportion to its posterior probability, so the recorded positions (draws) are a sample from the posterior. Mean = average of the draws; 94% interval = the middle 94% of them. One walk is a chain. Its first steps (warm-up, also called tuning) are thrown away because it starts in an arbitrary place. Metropolis proposes random steps; NUTS, used by both libraries, follows the slope (gradient) of the posterior to make long, well-aimed moves and tunes its own step size during warm-up.',['Metropolis','NUTS sampler','PyMC: 4 chains × 1,000 draws','JAX (Meridian)']],
+['Check convergence','Run at least four chains from different starting points, then read three numbers. R-hat compares the spread between chains with the spread within each chain: 1.00 means they agree, above 1.01 means at least one has not found the same distribution. Effective sample size (ESS): neighbouring draws are similar, so 4,000 draws can be worth far fewer independent ones; you want 400 or more. Divergences: NUTS steps where its simulation broke down, usually where the posterior curves sharply; they mean part of it may be unexplored. Fixes: raise target_accept (smaller, more careful steps), run longer, or reparameterise (rewrite the model in an equivalent, easier shape).',['ArviZ summary','Trace plot','Rank plot','target_accept']],
+['Run predictive checks','Prior predictive check: simulate sales from the priors alone, before fitting. If the simulations include impossible weeks (sales 100 times the real level), the priors need work. Posterior predictive check: simulate from the fitted model and overlay the real data. If the real data looks unlike the simulations, the model is missing something.',['Prior predictive check','Posterior predictive check']]],
+take:['The prior says which values are believable before the data; the likelihood says how well each value explains the data; the posterior combines them.','You choose the likelihood’s form from the type of data. You never set its values: the data does.','With little data the prior matters; with much data it fades.','A credible interval is a direct probability statement about the unknown, given model and data.','MCMC replaces an impossible calculation with samples; R-hat, ESS and divergences say whether the sampling worked.','Convergence certifies the computation, not the model.'],
 quiz:[
+{q:'What does the likelihood value for θ = 5% tell you, with 200 visitors and 14 buyers?',o:['The probability that the true rate is 5%','How probable 14 buyers out of 200 would be if the true rate were 5%','The prior belief about 5%'],a:1,w:'The likelihood scores a candidate value by how well it predicts the data you saw. Turning that into “probability the rate is 5%” needs the prior and Bayes’ rule.'},
+{q:'Your data is weekly sales in dollars. Which likelihood do both libraries use for it by default?',o:['Binomial','Normal, centred on the sales the model predicts, with an estimated noise σ','None: the likelihood is set by the analyst as a fixed number'],a:1,w:'Sales are large continuous amounts with roughly symmetric noise, so a Normal likelihood fits. Its centre comes from baseline + media + controls; σ is one more unknown with its own prior.'},
 {q:'Same 7% conversion rate, but now 2,000 visitors and 140 buyers instead of 200 and 14. What happens to the posterior?',o:['It stays where it was','It moves almost all the way to 7% and gets narrower','It moves towards the prior mean'],a:1,w:'The likelihood is ten times more concentrated, so it dominates the prior. Try it in the figure.'},
 {q:'Why are four chains of 1,000 draws better evidence than one chain of 10,000?',o:['They give more samples in total','A single chain can sit in one region and look stable; several chains must agree','R-hat cannot be computed for long chains'],a:1,w:'R-hat compares chains started in different places. With one chain there is nothing to compare.'},
 {q:'A model shows R-hat 1.00 and no divergences. What can you conclude?',o:['Its estimates are correct','The sampler computed the posterior of the model as written','The priors were well chosen'],a:1,w:'A model that leaves out a confounder converges just as well. Part VI shows one.'}]},
@@ -427,32 +429,135 @@ init(root){const svg=$('#dag',root);const bw=154,bh=40;
 
 /* PART II: Bayes + diagnostics */
 function lgam(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,.1208650973866179e-2,-.5395239384953e-5];let y=x,t=x+5.5;t-=(x+.5)*Math.log(t);let s=1.000000000190015;for(const v of c)s+=v/++y;return -t+Math.log(2.5066282746310005*s/x)}
-W.bayes={html:()=>`<section><h3>Update a belief about a conversion rate</h3>
-${sl('pm','Prior mean (%)',1,20,.1,4.8)}${sl('ps','Prior strength',5,1000,1,42)}${sl('pn','Visitors',10,5000,10,200)}${sl('pk','Buyers',0,1000,1,14)}
+const lbin=(n,k,p)=>lgam(n+1)-lgam(k+1)-lgam(n-k+1)+(k?k*Math.log(p):0)+(n-k?(n-k)*Math.log(1-p):0);
+const lbeta=(x,a,b)=>(a-1)*Math.log(x)+(b-1)*Math.log(1-x)-(lgam(a)+lgam(b)-lgam(a+b));
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const WU=300,ND=1000,STARTS=[.005,.2,.4,.6],CHC=['var(--blue)','var(--red)','var(--dark)','var(--blue2)'];
+function metro(A,B,step,seed){const r=rng(seed),gn=()=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())},lp=x=>(A-1)*Math.log(x)+(B-1)*Math.log(1-x);
+ return STARTS.map(x0=>{let x=x0,l=lp(x),acc=0;const out=[x];for(let i=1;i<WU+ND;i++){const y=x+step*gn();if(y>0&&y<1){const ly=lp(y);if(Math.log(r())<ly-l){x=y;l=ly;if(i>=WU)acc++}}out.push(x)}return {out,acc}})}
+function rhat(cs){const h=[];cs.forEach(c=>{const m=c.length>>1;h.push(c.slice(0,m),c.slice(m,2*m))});const n=h[0].length,M=h.length,mu=h.map(c=>c.reduce((a,b)=>a+b)/n),g=mu.reduce((a,b)=>a+b)/M;
+ const Bv=n/(M-1)*mu.reduce((s,m)=>s+(m-g)**2,0),Wv=h.reduce((s,c,i)=>s+c.reduce((t,x)=>t+(x-mu[i])**2,0)/(n-1),0)/M;
+ return Wv>0?Math.sqrt(((n-1)/n*Wv+Bv/n)/Wv):Infinity}
+function essf(cs){const M=cs.length,n=cs[0].length,mu=cs.map(c=>c.reduce((a,b)=>a+b)/n),g=mu.reduce((a,b)=>a+b)/M;
+ const ac=(c,m,t)=>{let s=0;for(let i=0;i+t<n;i++)s+=(c[i]-m)*(c[i+t]-m);return s/n};
+ const Wv=cs.reduce((s,c,i)=>s+ac(c,mu[i],0)*n/(n-1),0)/M,Bv=n/(M-1)*mu.reduce((s,m)=>s+(m-g)**2,0),vp=(n-1)/n*Wv+Bv/n;
+ if(!(vp>0))return 0;const rho=t=>1-(Wv-cs.reduce((s,c,i)=>s+ac(c,mu[i],t),0)/M)/vp;
+ let tau=-1,prev=Infinity;for(let k=0;2*k+1<n;k++){let P=(k?rho(2*k):1)+rho(2*k+1);if(P<0)break;P=Math.min(P,prev);prev=P;tau+=2*P}
+ return Math.max(1,Math.min(M*n,M*n/tau))}
+const sci=v=>v>=.001?v.toFixed(4):v>0?v.toExponential(1).replace('e','×10^').replace(/\^([-+]?)(\d+)/,(m,s,d)=>'<sup>'+(s==='-'?'−':'')+d+'</sup>'):'0';
+const ppct=v=>v<1e-4?'<0.01%':(v*100).toPrecision(2)+'%';
+W.bayes={html:()=>`<section><h3>The likelihood: how well does each candidate explain the data?</h3>
+<p>A shop had some visitors and some of them bought. The unknown is the true conversion rate, θ (theta). The likelihood asks one question of every candidate value of θ: <b>if this were the true rate, how probable is exactly the data we saw?</b> Pick a candidate and look.</p>
+${sl('pn','Visitors',10,5000,10,200)}${sl('pk','Buyers',0,1000,1,14)}${sl('lt','Candidate rate θ',.5,20,.1,5)}
+<h4>If θ were the true rate, how many buyers could we get?</h4>
+<svg id="lb" role="img" aria-label="Probability of each possible number of buyers, with the observed number marked"></svg>
+<h4>Turned around: the likelihood score of every θ</h4>
+<svg id="lc" role="img" aria-label="Likelihood curve over candidate conversion rates"></svg>
+<div class="stat" id="ls"></div>
+<p class="note">The first chart fixes θ and shows which data it predicts. The second fixes the data and scores every θ; its peak is always at the data estimate, buyers ÷ visitors. The score is not a probability that θ is right (the curve need not add up to one): that needs the prior and Bayes’ rule, below.</p>
+<h4>How do you set the likelihood?</h4>
+<p>You choose its <b>form</b> from the kind of data and how it was produced. You never type in its values: the data supplies them.</p>
+<div class="scroll"><table><thead><tr><th>Kind of data</th><th>Likelihood</th><th>Where it appears</th></tr></thead><tbody>
+<tr><td>Yes/no outcomes out of a known total (buyers out of visitors)</td><td>Binomial</td><td>This example</td></tr>
+<tr><td>Counts with no upper limit (orders per day)</td><td>Poisson or negative binomial</td><td>Not used in the workshop</td></tr>
+<tr><td>Large amounts with roughly symmetric noise (weekly sales in dollars)</td><td>Normal (Student-t if extreme weeks are common)</td><td>PyMC-Marketing models M0–M2 and Meridian</td></tr>
+<tr><td>An experiment’s measured lift and its standard error</td><td>Normal around the lift the model implies</td><td>Lift-test calibration (M2, Part VI)</td></tr></tbody></table></div>
+<div class="callout"><b>In the MMM the likelihood reads:</b> sales in week t ~ Normal(mean = baseline + media contributions + controls, spread = σ). The mean comes from the rest of the model (adstock, saturation, trend, seasonality). σ, the size of the week-to-week noise, is one more unknown with its own prior (HalfNormal). The workshop’s true noise was $14,000 a week; M0’s leftover noise came out at about $14,800.</div></section>
+<section><h3>Bayes’ rule: prior × likelihood, then rescale</h3>
+<p>The <b>prior</b> here is a Beta distribution set by two sliders: its centre, and its strength in “pseudo-visitors” (a strength of 42 means the prior counts as much as 42 visitors seen before). The visitor and buyer counts come from the sliders above.</p>
+${sl('pm','Prior mean (%)',1,20,.1,4.8)}${sl('ps','Prior strength',5,1000,1,42)}
+<h4>By hand, on seven candidate rates</h4>
+<div class="scroll" id="gt"></div>
+<p class="note">Read each row left to right: prior share × likelihood = product; each product ÷ the total = posterior share. The total is the normalising constant. This is grid approximation. The chart below does the same with 400 candidates.</p>
+<h4>The same, with 400 candidates</h4>
 <svg id="bp" role="img" aria-label="Prior, likelihood and posterior curves"></svg>
 <div class="stat" id="bs"></div>
-<p class="note">Defaults reproduce the workshop: prior Beta(2, 40), 200 visitors, 14 buyers. Prior strength is the prior’s weight in pseudo-visitors.</p></section>
-<section><h3>Can this fit be trusted? Check the sampler</h3>
+<p class="note">Grey: prior. Dashed red: likelihood (rescaled to the same height). Blue: posterior. Defaults reproduce the workshop: prior Beta(2, 40), 200 visitors, 14 buyers. The 94% interval is the range holding the middle 94% of the posterior.</p></section>
+<section><h3>MCMC: four chains feel their way to the posterior</h3>
+<p>With dozens of unknowns no grid is possible, so the libraries <b>sample</b>. This is Metropolis, the simplest sampler, run on the posterior above. Each chain repeats four moves:</p>
+<ol class="tk"><li>Propose a random step from where it stands. The step size sets how far it reaches.</li><li>If the proposed value has a higher posterior, move there.</li><li>If it is lower, move there only sometimes, with probability equal to the ratio of the two posterior values. Otherwise stay put.</li><li>Record the current position (a draw) and repeat.</li></ol>
+<p>Four chains start at 0.5%, 20%, 40% and 60%. The first ${WU} steps are warm-up and are discarded; the next ${ND} of each chain are kept: ${4*ND} draws in all.</p>
+<div class="row" id="mp"><button data-v="-2.7">Too timid</button><button data-v="-1.4">About right</button><button data-v="-0.3">Too bold</button><button id="mr">New random run</button></div>
+${sl('ms','Step size (log scale)',-3,-.3,.01,-1.4)}
+<h4>Trace plot: each chain’s value at every step</h4>
+<svg id="mt" role="img" aria-label="Trace plot of four Metropolis chains"></svg>
+<h4>Kept draws against the exact posterior</h4>
+<svg id="mh" role="img" aria-label="Histogram of kept draws with the exact posterior curve"></svg>
+<div class="stat" id="mst"></div>
+<p class="fb" id="mv" aria-live="polite"></p>
+<p class="note">Acceptance rate: share of proposals taken. R-hat and ESS are computed here the classic way (split R-hat; ESS from the chains’ autocorrelation); ArviZ adds a rank-normalisation step on top. NUTS, used by both libraries, picks its own step size during warm-up so that it accepts a target share of proposals: target_accept, 0.8 by default in PyMC, 0.9 in the workshop.</p></section>
+<section><h3>Convergence: can this fit be trusted?</h3>
+<dl class="gl">
+<dt>R-hat</dt><dd>Compares how much the chains differ from each other with how much each one wanders on its own. If every chain explored the same distribution the two match and R-hat is 1.00. Above 1.01, at least one chain is somewhere else: do not read the results.</dd>
+<dt>Effective sample size (ESS)</dt><dd>Each draw sits close to the previous one (autocorrelation), so 4,000 draws carry less information than 4,000 independent values. ESS is how many independent values they are worth. Bulk ESS is for the centre of the distribution, tail ESS for its edges, where the 94% interval ends. Aim for 400 or more.</dd>
+<dt>Divergences</dt><dd>NUTS simulates a ball rolling over the posterior. Where the surface bends too sharply the simulation breaks down and the step is flagged as divergent: that region may be under-explored, and estimates near it biased. One or two isolated ones are tolerable; dozens are not. Metropolis has no such check.</dd>
+<dt>Trace and rank plots</dt><dd>A trace plot shows each chain over the steps; healthy chains overlap like a fuzzy caterpillar with no drift. A rank plot pools all draws, ranks them, and shows each chain’s share of low, middle and high ranks; healthy chains give flat, even bars.</dd></dl>
+<h4>Try the workshop’s real cases</h4>
 <div class="row" id="dp">${[['M0 (PyMC)',4,1.01,1243,1],['Meridian, default sampler',4,1.01,90,60],['One long chain',1,1,9000,0],['Meridian G1',4,1.01,406,1]].map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('')}</div>
 <div class="row" style="margin-top:10px">
 <label>Chains <input type="number" id="dc" min="1" max="16" step="1" value="${S.inp.dc??4}" style="width:6em"></label>
 <label>Max R-hat <input type="number" id="dr" min="0.9" max="3" step="0.001" value="${S.inp.dr??1.01}" style="width:7em"></label>
 <label>Min ESS <input type="number" id="de" min="0" max="100000" step="1" value="${S.inp.de??1243}" style="width:7em"></label>
 <label>Divergences <input type="number" id="dd" min="0" max="10000" step="1" value="${S.inp.dd??1}" style="width:6em"></label></div>
-<div id="dv" aria-live="polite"></div></section>`,
+<div id="dv" aria-live="polite"></div></section>
+<section><details><summary>Every term used in this part</summary><dl class="gl">${[
+['Prior','What you believe about an unknown before seeing the data, written as a probability distribution.'],
+['Likelihood','How probable the observed data would be for a given value of the unknowns. Its form (Binomial, Normal …) is chosen from the type of data.'],
+['Posterior','What you believe after seeing the data: prior and likelihood combined by Bayes’ rule.'],
+['∝ (proportional to)','Equal up to a constant factor. Posterior ∝ likelihood × prior means: multiply, then rescale so the total is one.'],
+['Normalising constant','The total of prior × likelihood over all candidate values; dividing by it turns the products into probabilities.'],
+['Grid approximation','Computing the posterior on a list of candidate values. Works for one or two unknowns, not for thirty.'],
+['Credible interval / HDI','A range that holds the unknown with a stated probability, given model and data. The HDI is the narrowest such range; ArviZ reports 94% HDIs.'],
+['MCMC','Markov chain Monte Carlo: a family of algorithms that produce draws from the posterior by a guided random walk.'],
+['Draw (sample)','One recorded position of a chain: one plausible set of values for all unknowns.'],
+['Chain','One independent run of the sampler from its own starting point.'],
+['Warm-up (tuning, burn-in)','The first steps of each chain, used to reach the high-probability region and to tune the step size, then thrown away.'],
+['Step size','How far a proposed move reaches. Too small: the chain crawls. Too big: most proposals are rejected.'],
+['Acceptance rate','The share of proposed moves the sampler takes.'],
+['Metropolis','The simplest MCMC algorithm: random proposals, accepted by comparing posterior values.'],
+['Gradient','The slope of the posterior surface; it says which direction is uphill.'],
+['HMC and NUTS','Hamiltonian Monte Carlo uses the gradient to make long, well-aimed moves. NUTS (No-U-Turn Sampler) is HMC that decides its own path length and step size. PyMC and Meridian both use NUTS.'],
+['target_accept','The acceptance rate NUTS aims for while tuning. Raising it (0.9, 0.95) means smaller, more careful steps and fewer divergences, at the cost of speed.'],
+['Autocorrelation','How similar each draw is to the ones just before it.'],
+['ESS (bulk, tail)','Effective sample size: how many independent draws the correlated draws are worth, for the centre (bulk) and the edges (tail).'],
+['R-hat','Ratio comparing between-chain and within-chain variation. 1.00 means the chains agree; aim for below 1.01.'],
+['Divergence','A NUTS step where its simulation broke down, signalling a hard-to-explore region.'],
+['Reparameterise','Rewrite the model in a mathematically equivalent form that is easier to sample, for example a non-centred hierarchy.'],
+['Trace plot / rank plot','Pictures of the chains for spotting drift and disagreement.'],
+['Prior / posterior predictive check','Simulating data from the priors (before fitting) or from the fitted model (after), and comparing with reality.']
+].map(g=>`<dt>${g[0]}</dt><dd>${g[1]}</dd>`).join('')}</dl></details></section>`,
 init(root){
  const PRE=[[4,1.01,1243,1],[4,1.01,90,60],[1,1,9000,0],[4,1.01,406,1]];
  const diag=()=>{const c=num('dc'),r=num('dr'),e=num('de'),d=num('dd');
   const rows=[[c>=4,c>=4?`${c} chains: enough for R-hat to compare`:`${c} chain${c>1?'s':''}: R-hat needs at least four to be meaningful`],
    [r<1.01+1e-9,r<1.01+1e-9?`R-hat ${r}: chains agree (below 1.01)`:r<1.2?`R-hat ${r}: passes only Meridian’s looser 1.2 check, not the 1.01 standard`:`R-hat ${r}: chains disagree; do not read results`],
    [e>=400,e>=400?`ESS ${e}: above 400`:`ESS ${e}: below 400; intervals are unstable`],
-   [d<=2,d===0?'No divergences':d<=2?`${d} divergence${d>1?'s':''}: tolerable if isolated`:`${d} divergences: part of the posterior may be unexplored; raise target acceptance or reparameterise`]];
+   [d<=2,d===0?'No divergences':d<=2?`${d} divergence${d>1?'s':''}: tolerable if isolated`:`${d} divergences: part of the posterior may be unexplored; raise target_accept or reparameterise`]];
   const ok=rows.every(x=>x[0]);
   $('#dv',root).innerHTML=`<ul class="tk" style="margin-top:12px">${rows.map(x=>`<li style="color:${x[0]?'var(--ink)':'var(--red)'}">${x[1]}</li>`).join('')}</ul><p class="fb ${ok?'ok':'no'}"><b>${ok?'The computation can be trusted.':'Fix the sampler before reading any result.'}</b> Either way, convergence certifies the computation, not the model.</p>`};
  $('#dp',root).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=PRE[b.dataset.i];['dc','dr','de','dd'].forEach((id,i)=>{$('#'+id).value=p[i];S.inp[id]=p[i]});save();diag()});
- const draw=()=>{let m=num('pm')/100,st=num('ps'),n=num('pn'),k=num('pk');const kin=$('#pk');kin.max=n;if(k>n){k=n;kin.value=n}
-  ['pm','ps','pn','pk'].forEach(id=>$('#'+id+'-o').textContent=$('#'+id).value+(id==='pm'?'%':''));
-  const a=m*st,b=(1-m)*st,A=a+k,B=b+n-k,xm=Math.min(1,Math.max(.15,1.8*Math.max(k/n,m)+.03)),G=400,xs=[...Array(G)].map((_,i)=>(i+.5)/G*xm);
+ const data=()=>{const n=num('pn'),kin=$('#pk');kin.max=n;let k=num('pk');if(k>n){k=n;kin.value=n}return [n,k]};
+ const prior=()=>{const m=num('pm')/100,st=num('ps');return [m*st,(1-m)*st]};
+ const lik=()=>{const [n,k]=data(),th=num('lt')/100;
+  $('#pn-o').textContent=n;$('#pk-o').textContent=k;$('#lt-o').textContent=num('lt').toFixed(1)+'%';
+  const mu=n*th,sd=Math.sqrt(n*th*(1-th)),lo=Math.max(0,Math.floor(Math.min(k,mu-4.5*sd)-2)),hi=Math.min(n,Math.ceil(Math.max(k,mu+4.5*sd)+2));
+  const bars=[];for(let j=lo;j<=hi;j++)bars.push([j,Math.exp(lbin(n,j,th))]);
+  const pk=Math.exp(lbin(n,k,th)),top=Math.max(...bars.map(b=>b[1]))*1.18,stepT=Math.max(1,Math.round((hi-lo)/5));
+  const xt=[];for(let j=lo;j<=hi;j+=stepT)xt.push(j);
+  plot($('#lb',root),{h:200,l:50,x:[lo-.5,hi+.5],y:[0,top],yt:[0,top/1.18/2,top/1.18],yf:v=>(v*100).toFixed(v*100<1?2:1)+'%',xt,xf:v=>v,bars,
+   vl:[[k,'var(--red)']],dots:[[k,pk,'var(--red)',5]],labels:[{x:k+(k>(lo+hi)/2?-.6:.6),y:top*.93,t:`you saw ${k}`,a:k>(lo+hi)/2?'end':'start',c:'var(--red)'}]});
+  const xm=Math.min(1,Math.max(.15,1.8*Math.max(n?k/n:0,th)+.03)),G=300,xs=[...Array(G)].map((_,i)=>(i+.5)/G*xm),ll=xs.map(x=>lbin(n,k,x)),mx=Math.max(...ll,lbin(n,k,Math.min(.9999,Math.max(1e-4,k/n))));
+  const rel=x=>Math.exp(lbin(n,k,x)-mx);
+  plot($('#lc',root),{h:180,l:50,x:[0,xm],y:[0,1.15],yt:[0,.5,1],yf:v=>v===1?'best':v?'half':'0',xt:[0,xm/4,xm/2,3*xm/4,xm],xf:v=>(v*100).toFixed(v*100%1?1:0)+'%',
+   lines:[{p:xs.map((x,i)=>[x,Math.exp(ll[i]-mx)]),c:'var(--red)',w:2.5}],vl:[[th,'var(--mut)']],dots:[[th,rel(th),'var(--red)',6]]});
+  $('#ls',root).innerHTML=`<div>Chance of exactly ${k} buyers if θ = ${num('lt').toFixed(1)}%<b class="r">${ppct(pk)}</b></div><div>Score of this θ (best = 1)<b>${rel(th)<.001?'<0.001':f2(rel(th))}</b></div><div>Best-scoring θ (buyers ÷ visitors)<b>${n?pct(k/n):'–'}</b></div>`};
+ const grid=()=>{const [n,k]=data(),[a,b]=prior(),C=[.01,.03,.05,.07,.09,.11,.13];
+  const pw=C.map(x=>Math.exp(lbeta(x,a,b))),ps=pw.reduce((s,v)=>s+v),pr=pw.map(v=>v/ps),li=C.map(x=>Math.exp(lbin(n,k,x))),pd=C.map((x,i)=>pr[i]*li[i]),tot=pd.reduce((s,v)=>s+v),po=pd.map(v=>tot>0?v/tot:0);
+  $('#gt',root).innerHTML=`<table><thead><tr><th>Candidate θ</th><th class="n">Prior share</th><th class="n">× Likelihood</th><th class="n">= Product</th><th>÷ Total = posterior share</th></tr></thead><tbody>${C.map((x,i)=>`<tr><td>${(x*100).toFixed(0)}%</td><td class="n">${ppct(pr[i])}</td><td class="n">${ppct(li[i])}</td><td class="n">${sci(pd[i])}</td><td><div class="hb" style="grid-template-columns:minmax(0,1fr) 4em;min-height:0"><div><div class="b" style="width:${Math.max(.5,po[i]*100)}%"></div></div><span>${ppct(po[i])}</span></div></td></tr>`).join('')}
+  <tr><th>Total</th><th class="n">100%</th><th></th><th class="n">${sci(tot)}</th><th>100%</th></tr></tbody></table>`};
+ const draw=()=>{const [n,k]=data(),m=num('pm')/100,st=num('ps');
+  ['pm','ps'].forEach(id=>$('#'+id+'-o').textContent=$('#'+id).value+(id==='pm'?'%':''));
+  const a=m*st,b=(1-m)*st,A=a+k,B=b+n-k,xm=Math.min(1,Math.max(.15,1.8*Math.max(n?k/n:0,m)+.03)),G=400,xs=[...Array(G)].map((_,i)=>(i+.5)/G*xm);
   const dens=(p,q)=>{const l=xs.map(x=>(p-1)*Math.log(x)+(q-1)*Math.log(1-x));const mx=Math.max(...l);const e=l.map(v=>Math.exp(v-mx));const s=e.reduce((x,y)=>x+y);return e.map(v=>v/s)};
   const pr=dens(a,b),li=dens(k+1,n-k+1),po=dens(A,B),top=Math.max(...pr,...li,...po)*1.12;
   const cdf=[];po.reduce((s,v,i)=>(cdf[i]=s+v),0);const q=p=>xs[cdf.findIndex(v=>v>=p)];
@@ -464,7 +569,30 @@ init(root){
    vl:[[.05,'var(--mut)']],
    labels:[{x:xs[im(pr)],y:pr[im(pr)],t:'prior',a:'middle',c:'var(--mut)'},{x:xs[im(li)],y:li[im(li)]+top*.04,t:'likelihood',a:xs[im(li)]>xs[im(po)]?'start':'end',c:'var(--red)'},{x:xs[im(po)],y:po[im(po)]+top*.04,t:'posterior',a:xs[im(li)]>xs[im(po)]?'end':'start',c:'var(--blue)'}]});
   $('#bs',root).innerHTML=`<div>Data estimate<b>${n?pct(k/n):'–'}</b></div><div>Posterior mean<b class="bl">${pct(pm)}</b></div><div>94% interval<b>${pct(q(.03))} – ${pct(q(.97))}</b></div><div>Chance it beats 5%<b class="r">${Math.round(gt*100)}%</b></div>`};
- bindInputs(root,()=>{draw();diag()});redraw=draw;diag();}};
+ let MC=null;
+ const runMC=()=>{const [n,k]=data(),[a,b]=prior(),A=a+k,B=b+n-k,step=10**num('ms'),seed=+(S.inp.mseed||1);
+  const ch=metro(A,B,step,seed*7919),kept=ch.map(c=>c.out.slice(WU));
+  MC={A,B,ch,kept,acc:ch.reduce((s,c)=>s+c.acc,0)/(4*ND),rh:rhat(kept),es:essf(kept),mean:kept.flat().reduce((s,v)=>s+v)/(4*ND)}};
+ const drawMC=()=>{if(!MC)return;const {A,B,ch,kept,acc,rh,es,mean}=MC,step=10**num('ms');
+  $('#ms-o').textContent=(step*100).toPrecision(2)+' pts';
+  const ymax=Math.min(1,Math.max(.12,...ch.map(c=>Math.max(...c.out)))*1.08);
+  plot($('#mt',root),{h:220,l:46,x:[0,WU+ND-1],y:[0,ymax],yt:[0,ymax/2,ymax].map(v=>+v.toFixed(3)),yf:v=>(v*100).toFixed(0)+'%',xt:[0,WU,WU+ND/2,WU+ND-1],xf:v=>v?String(v+(v===WU+ND-1?1:0)):'step 0',
+   shade:[[0,WU,'warm-up, discarded']],lines:ch.map((c,i)=>({p:c.out.map((v,j)=>[j,v]),c:CHC[i],w:1.3}))});
+  const mu=A/(A+B),sd=Math.sqrt(A*B/((A+B)**2*(A+B+1))),lo=Math.max(1e-4,mu-4.5*sd),hi=Math.min(.9999,mu+4.5*sd),NB=36,bw=(hi-lo)/NB,cnt=Array(NB).fill(0);
+  kept.flat().forEach(v=>{const j=Math.floor((v-lo)/bw);if(j>=0&&j<NB)cnt[j]++});
+  const ex=[...Array(NB*4)].map((_,i)=>{const x=lo+(i+.5)*bw/4;return [(i+.5)/4-.5,Math.exp(lbeta(x,A,B))*bw]});
+  const hb=cnt.map((c,j)=>[j,c/(4*ND)]),top=Math.max(...hb.map(h=>h[1]),...ex.map(e=>e[1]))*1.12;
+  plot($('#mh',root),{h:180,l:16,x:[-.5,NB-.5],y:[0,top],xt:[0,NB/2-.5,NB-1],xf:v=>pct(lo+(v+.5)*bw),bars:hb,lines:[{p:ex,c:'var(--blue)',w:2.5}]});
+  const fin=Number.isFinite(rh);
+  $('#mst',root).innerHTML=`<div>Acceptance rate<b>${Math.round(acc*100)}%</b></div><div>R-hat<b class="${fin&&rh<1.01?'bl':'r'}">${fin?rh.toFixed(rh<10?3:0):'∞'}</b></div><div>ESS of ${4*ND} draws<b class="${es>=400?'bl':'r'}">${Math.round(es)}</b></div><div>Mean of draws (exact ${pct(mu)})<b>${pct(mean)}</b></div>`;
+  const v=$('#mv',root);
+  if(acc>.85&&(es<400||!(rh<1.01))){v.className='fb no';v.innerHTML='<b>Steps too small.</b> Almost every proposal is accepted, but each moves the chain a hair, so it crawls: draws are nearly copies of each other (low ESS), and chains that started far apart may not even have met (high R-hat). The histogram does not match the curve.'}
+  else if(acc<.15){v.className='fb no';v.innerHTML='<b>Steps too big.</b> Most proposals land far out where the posterior is tiny and are rejected, so chains sit still for long stretches (the flat runs in the trace). Draws repeat, and ESS collapses.'}
+  else if(rh<1.01&&es>=400){v.className='fb ok';v.innerHTML='<b>Healthy.</b> The chains forget their starting points during warm-up, then overlap like a fuzzy caterpillar. R-hat is below 1.01, ESS is above 400, and the draws reproduce the exact posterior.'}
+  else{v.className='fb no';v.innerHTML='<b>Borderline.</b> The chains are getting there but one diagnostic fails. In practice: run longer, or tune the step size.'}};
+ $('#mp',root).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='mr'){S.inp.mseed=(+(S.inp.mseed||1))+1}else{$('#ms').value=b.dataset.v;S.inp.ms=b.dataset.v}save();runMC();drawMC()});
+ const all=()=>{lik();grid();draw();runMC();drawMC();diag()};
+ bindInputs(root,all);redraw=()=>{lik();draw();drawMC()};runMC();grid();diag();}};
 
 /* PART III: adstock + saturation */
 const PAT={pulse:i=>i===2?100:0,flight:i=>[2,3,4,10,11,12,18,19,20].includes(i)?100:0,always:i=>60+25*Math.sin(i/2.3)+12*Math.sin(i*1.7)};
